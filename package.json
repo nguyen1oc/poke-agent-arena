@@ -1,0 +1,37 @@
+{
+  "name": "poke-agent-arena",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Đấu trường 3D: Claude Code live dưới dạng Pokémon đấu boss (chỉ chạy local).",
+  "scripts": {
+    "start": "node scripts/launch.mjs",
+    "app": "node scripts/launch.mjs",
+    "dev": "vite build && tsx server/index.ts",
+    "serve": "tsx server/index.ts",
+    "build": "vite build && node scripts/build-electron.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "assets": "node scripts/fetch-sprites.mjs && node scripts/fetch-portraits.mjs",
+    "sprites": "node scripts/fetch-sprites.mjs",
+    "portraits": "node scripts/fetch-portraits.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
+    "electron": "^45.7.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/vt323": "^5.3.1",
+    "three": "^0.187.0",
+    "ws": "^8.23.2"
+  },
+  "main": "dist-electron/main.cjs"
+}

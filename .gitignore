@@ -1,0 +1,39 @@
+# Thư viện và bản build (tạo lại được)
+node_modules/
+dist/
+dist-electron/
+out/
+*.tsbuildinfo
+
+# Dữ liệu chơi riêng của từng máy (XP, Pokémon đã chọn, tiến độ)
+data/
+arena.config.json
+
+# Hình Pokémon: không đăng lại, tải về bằng scripts/fetch-*.mjs
+public/sprites/
+public/portraits/
+screenshots/
+
+# File tạm, profile trình duyệt, log
+.test-tmp/
+.chrome-profile/
+.cache/
+coverage/
+*.log
+*.tmp
+
+# Bí mật, transcript Claude
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jsonl
+.claude/
+
+# Hệ điều hành, editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
