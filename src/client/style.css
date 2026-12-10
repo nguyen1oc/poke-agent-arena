@@ -95,7 +95,7 @@ select option { background: #12205a; color: #fff; }
 .nrow { display: flex; gap: var(--px); } .nrow .btn { flex: 1; padding: 0; border-width: calc(var(--u) * 3px); border-image-width: calc(var(--u) * 3px); }
 /* nhiều sinh vật: thẻ gọn, tự cuộn, không che đấu trường */
 #teamWrap { max-height: 24vh; overflow-y: auto; scrollbar-width: none; }
-#team { flex-wrap: wrap; align-content: flex-end; }
+#team { flex-wrap: wrap; align-content: flex-start; align-items: flex-start; }
 #teamWrap.compact .card { flex: 0 0 calc(var(--u) * 44px); max-width: none; grid-template-columns: calc(var(--u) * 14px) 1fr; }
 #teamWrap.compact .card .pt { width: calc(var(--u) * 14px); height: calc(var(--u) * 14px); }
 #teamWrap.compact .card .role, #teamWrap.compact .card .nums, #teamWrap.compact .card .bar.xp, #teamWrap.compact .card .bar.mana { display: none; }
@@ -129,3 +129,8 @@ select option { background: #12205a; color: #fff; }
 .pwarn { color: #ffb86b; font-size: .8em; margin: var(--px) 0; }
 .pfoot { display: flex; justify-content: flex-end; align-items: center; gap: calc(var(--u) * 3px); margin-top: calc(var(--u) * 2px); }
 .btn.go { color: var(--gold); }
+
+.card .nm .n { min-width: 0; flex: 1; } .card .nm .lv { flex: none; }
+#teamWrap.mini .card { flex-basis: calc(var(--u) * 22px); } #teamWrap.mini .card .pt { width: calc(var(--u) * 10px); height: calc(var(--u) * 10px); }
+#teamWrap { max-height: 26vh; align-items: flex-start; }
+.card > div { min-width: 0; } .card .role .r { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .card .role .ss { flex: none; margin-left: var(--px); }

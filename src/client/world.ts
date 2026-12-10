@@ -13,8 +13,12 @@ import { Vfx } from './vfx';
 
 // Đội hình: các hàng cung tròn quanh phía người xem, hàng trong gần boss nhất. Không giới hạn số lượng (hàng xa dần, so le nhau).
 const ROW_R0 = 8.6, ROW_DR = 3.3, SPACING = 4.0, MAX_SPAN = Math.PI * 0.98, MAX_ROW_R = 16.6;
-const ROWS: { r: number; cap: number }[] = [];
-for (let r = ROW_R0; r <= MAX_ROW_R + 40; r += ROW_DR) ROWS.push({ r, cap: Math.floor((MAX_SPAN * Math.min(r, MAX_ROW_R + 3)) / SPACING) + 1 });
+/** Các hàng cung theo hệ số phóng đấu trường E (E lớn khi đông: sàn rộng ra, hàng xa nhau hơn, sức chứa mỗi hàng tăng). */
+function rowsFor(E: number): { r: number; cap: number }[] {
+  const rows: { r: number; cap: number }[] = [];
+  for (let r = ROW_R0 * E; rows.length < 40; r += ROW_DR * Math.max(1, E * 0.85)) rows.push({ r, cap: Math.floor((MAX_SPAN * Math.min(r, MAX_ROW_R * E + 3)) / SPACING) + 1 });
+  return rows;
+}
 const centerOut = (k: number) => (k === 0 ? 0 : k % 2 ? (k + 1) / 2 : -k / 2); // 0, 1, -1, 2, -2 ...
 const ZOOMS = [1, 1.5, 2];
 const ANIMS = ['Idle', 'Walk', 'Attack', 'Charge', 'Shoot', 'Hurt', 'Sleep'];
@@ -45,7 +49,7 @@ export class World {
   started = true; assign: Record<string, string> = {}; onMeta: (kind: 'snapshot' | 'assign') => void = () => {};
   private creatures = new Map<string, Creature>();
   private slots: (string | null)[] = [];
-  private baseParticles = 1; private crowd = 1; private hudBottom = 0.06; private autoZoom = 1; private tAutoZoom = 1;
+  private baseParticles = 1; private crowd = 1; private rows = rowsFor(1); private envScale = 1; private tEnvScale = 1; private hudBottom = 0.06; private autoZoom = 1; private tAutoZoom = 1;
   private barMats = { bg: new THREE.MeshBasicMaterial({ color: 0x0a0c1c, depthTest: false, transparent: true }), inn: new THREE.MeshBasicMaterial({ color: 0x2a2f55, depthTest: false, transparent: true }), grn: new THREE.MeshBasicMaterial({ color: 0x59d36b, depthTest: false, transparent: true }), yel: new THREE.MeshBasicMaterial({ color: 0xffcf5c, depthTest: false, transparent: true }), red: new THREE.MeshBasicMaterial({ color: 0xff5a5f, depthTest: false, transparent: true }), gry: new THREE.MeshBasicMaterial({ color: 0x555566, depthTest: false, transparent: true }) };
   private tickMats = new Map<string, THREE.MeshBasicMaterial>(); private ringMats = new Map<string, THREE.MeshBasicMaterial>();
   private barGeo = new THREE.PlaneGeometry(1, 1); private barGeoL = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0); private ringGeo = new THREE.RingGeometry(1.25, 1.45, 4, 1, Math.PI / 4);
@@ -123,7 +127,7 @@ export class World {
   }
   /** Khung ortho: 1 pixel nội bộ = PX đơn vị thế giới (chia zoom); đẩy cảnh lên để chừa chỗ HUD dưới. */
   private fitCamera() {
-    const z = this.zoom * this.autoZoom, hh = (this.rtH * PX) / 2 / z, hw = (this.rtW * PX) / 2 / z, off = (Math.round(this.rtH * (this.hudBottom * 0.6 - 0.09)) * PX) / z;
+    const z = this.zoom * this.autoZoom, hh = (this.rtH * PX) / 2 / z, hw = (this.rtW * PX) / 2 / z, off = (Math.round(this.rtH * ((this.hudBottom - 0.17) * 0.5)) * PX) / z;
     Object.assign(this.camera, { left: -hw, right: hw, top: hh - off, bottom: -hh - off }); this.camera.updateProjectionMatrix();
   }
   start() { if (this.running) return; this.running = true; this.last = performance.now(); const loop = (t: number) => { if (!this.running) return; this.raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t; this.tick(dt); }; this.raf = requestAnimationFrame(loop); }
@@ -137,6 +141,11 @@ export class World {
     this.yaw += (this.tYaw - this.yaw) * k; this.elev += (this.tElev - this.elev) * k; this.zoom += (this.tZoom - this.zoom) * k;
     if (Math.abs(this.tZoom - this.zoom) < 0.01) this.zoom = this.tZoom;
     this.autoZoom += (this.tAutoZoom - this.autoZoom) * k; if (Math.abs(this.tAutoZoom - this.autoZoom) < 0.005) this.autoZoom = this.tAutoZoom;
+    if (this.envScale !== this.tEnvScale) {
+      this.envScale += (this.tEnvScale - this.envScale) * k; if (Math.abs(this.tEnvScale - this.envScale) < 0.003) this.envScale = this.tEnvScale;
+      this.rows = rowsFor(this.envScale); this.env.group.scale.set(this.envScale, 1, this.envScale);
+      for (const c of this.creatures.values()) if (c.slot >= 0) this.slotPos(c.slot, c.home);
+    }
     this.fitCamera();
     const ce = Math.cos(this.elev), D = 60;
     this.shakeAmp = Math.max(0, this.shakeAmp - dt * 3);
@@ -173,12 +182,13 @@ export class World {
 
   // ---------------- sinh vật ----------------
   private slotPos(slot: number, out: THREE.Vector3) {
-    let row = 0, k = slot; while (k >= ROWS[row].cap) { k -= ROWS[row].cap; row++; }
+    const ROWS = this.rows; let row = 0, k = slot; while (k >= ROWS[row].cap) { k -= ROWS[row].cap; row++; }
     const R = ROWS[row].r, step = SPACING / R, off = centerOut(k) + (row & 1 ? 0.5 : 0);
     const a = Math.PI / 2 + off * step; return out.set(Math.cos(a) * R, 0, Math.sin(a) * R);
   }
   /** Zoom tự động: nhiều sinh vật thì camera lùi ra để thấy hết. */
-  private autoZoomFor(n: number) { return n <= 8 ? 1 : n <= 14 ? 0.85 : n <= 24 ? 0.72 : 0.6; }
+  private autoZoomFor(n: number) { return n <= 8 ? 1 : n <= 16 ? 0.92 : n <= 28 ? 0.78 : 0.62; }
+  private envScaleFor(n: number) { return n <= 8 ? 1 : n <= 16 ? 1.3 : n <= 28 ? 1.55 : 1.8; }
   private visibleOf(c: Creature) { return c.slot >= 0 && (c.main || !this.filter || c.session === this.filter); }
   private formOf(c: Creature, stage = c.stage) { return entryOf(c.key).forms[stage]; }
 
@@ -542,7 +552,7 @@ export class World {
   private refreshCards() {
     const list: CardData[] = [];
     const ordered = [...this.creatures.values()].filter((c) => this.visibleOf(c)).sort((a, b) => (a.main ? -1 : b.main ? 1 : a.slot - b.slot));
-    this.tAutoZoom = this.autoZoomFor(ordered.length); this.crowd = ordered.length > 20 ? 0.4 : ordered.length > 8 ? 0.7 : 1; this.vfx.maxScale = this.baseParticles * this.crowd;
+    this.tAutoZoom = this.autoZoomFor(ordered.length); this.tEnvScale = this.envScaleFor(ordered.length); this.crowd = ordered.length > 20 ? 0.4 : ordered.length > 8 ? 0.7 : 1; this.vfx.maxScale = this.baseParticles * this.crowd;
     const perKey = new Map<string, number>(); for (const c of ordered) if (!c.main) perKey.set(c.key, (perKey.get(c.key) ?? 0) + 1);
     for (const c of ordered) {
       const x = this.xp.get(c.key);
@@ -556,7 +566,7 @@ export class World {
       });
     }
     this.hud.setCards(list);
-    const tw = document.getElementById('teamWrap'); if (tw) this.hudBottom = Math.max(0.06, Math.min(0.3, (tw.offsetHeight / window.innerHeight) * 0.55));
+    const tw = document.getElementById('teamWrap'); if (tw) this.hudBottom = Math.max(0.05, Math.min(0.3, tw.offsetHeight / window.innerHeight));
   }
   private floater(world: THREE.Vector3, html: string, cls: string, color: string) {
     const v = world.clone().project(this.camera);

@@ -43,6 +43,7 @@ export class BossActor {
   center(out: THREE.Vector3) { return out.set(this.group.position.x, this.height * 0.55, this.group.position.z); }
 
   update(dt: number, yaw: number, elev: number) {
+    if (this.n === 0) return; // chưa có boss
     this.t += dt; this.st += dt; this.lock = Math.max(0, this.lock - dt);
     this.flash = Math.max(0, this.flash - dt * 3); this.shake = Math.max(0, this.shake - dt * 2.5);
     const sh = this.lib.get(this.def.dex, 'Idle');
