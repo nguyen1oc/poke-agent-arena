@@ -88,7 +88,7 @@ Pokémon, kỹ năng, boss, màu sắc và mọi con số nằm trong [`src/shar
 
 | Biến môi trường | Mặc định | Ý nghĩa |
 |---|---|---|
-| `ARENA_CLAUDE_DIR` | `~/.claude` | Thư mục dữ liệu Claude Code |
+| `ARENA_CLAUDE_DIR` | `CLAUDE_CONFIG_DIR` nếu có, không thì `~/.claude` | Thư mục dữ liệu Claude Code |
 | `ARENA_STATE_FILE` | `data/state.json` | File lưu tiến độ |
 
 Nếu Claude Code chạy trong WSL còn game chạy trên Windows, tạo `arena.config.json` ở thư mục game:
@@ -97,7 +97,7 @@ Nếu Claude Code chạy trong WSL còn game chạy trên Windows, tạo `arena.
 { "claudeDir": "\\\\wsl$\\Ubuntu\\home\\TEN_BAN\\.claude" }
 ```
 
-**Chơi lại từ Lv1:** tắt game rồi xóa `data/state.json`. Muốn chuyển máy thì chép file này theo.
+**Chơi lại từ Lv1:** tắt game rồi xóa `data/state.json`. Tiến độ riêng cho từng máy: không chép `data/state.json` sang máy khác (đường dẫn transcript khác nhau nên sẽ bị đếm lại).
 
 ## Quyền riêng tư
 
