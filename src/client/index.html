@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Poke Agent Arena</title>
+<link rel="icon" href="data:," />
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="floaters"></div>
+
+<header id="top">
+  <div class="box brand"><b>POKE AGENT ARENA</b><small>Claude Code trực tiếp · chỉ chạy local</small></div>
+  <div class="chips">
+    <span id="status" class="box chip off">Đang kết nối…</span>
+    <label class="box chip">Phiên <select id="sessionFilter"><option value="">Tất cả phiên</option></select></label>
+    <label class="box chip">Đồ họa <select id="quality"></select></label>
+    <span id="fps" class="box chip hidden">0 fps</span>
+    <button id="pickBtn" class="btn">Pokémon</button>
+    <button id="demoBtn" class="btn">Demo</button>
+  </div>
+</header>
+
+<section id="bossPanel" class="box">
+  <img id="bossPortrait" class="portrait" alt="" />
+  <div class="bossMain">
+    <div class="bossTitle"><span id="bossName">Boss #1</span><span id="bossEl"></span><span id="loopTag" class="tag hidden"></span><span id="eliteTag" class="tag elite hidden">ELITE</span></div>
+    <div class="hpWrap bar"><i class="ic heart"></i><div class="track"><div id="hpGhost"></div><div id="hpFill"></div></div><span id="hpText">0 / 0</span></div>
+    <div class="armorRow"><i class="ic shield"></i><span id="armorText">Giáp: 0/25 prompt</span><div class="bar small"><div class="track"><div id="armorFill"></div></div></div></div>
+  </div>
+</section>
+
+<aside id="feed" class="box dark"><h4>Nhật ký trận đấu</h4><ul id="feedList"></ul></aside>
+
+<section id="demoTools" class="hidden">
+  <button class="btn" data-demo="evolve">Tiến hóa</button>
+  <button class="btn" data-demo="kill">Hạ boss</button>
+  <button class="btn" data-demo="error">Lỗi API</button>
+  <button class="btn" data-demo="summon">Triệu hồi</button>
+  <button class="btn" data-demo="attack">Boss đánh</button>
+  <button class="btn" data-demo="charge">Charge</button>
+  <button class="btn" data-demo="faint">Làm gục</button>
+  <button class="btn" data-demo="revive">Hồi sinh</button>
+  <button class="btn" data-demo="wipe">Cả đội gục</button>
+  <button class="btn" data-demo="next">Boss kế</button>
+  <div class="nrow"><button class="btn" data-demo="n1">1</button><button class="btn" data-demo="n8">8</button><button class="btn" data-demo="n20">20</button><button class="btn" data-demo="n40">40</button></div>
+  <a class="btn" href="/">Thoát demo</a>
+</section>
+
+<footer id="teamWrap">
+  <div id="team"></div>
+</footer>
+<div id="hint" class="box dark">Kéo chuột: xoay · Lăn chuột: zoom · Phím mũi tên: xoay</div>
+<div id="banner" class="box hidden"></div>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
