@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'public', 'sprites');
 const FORCE = process.argv.includes('--force'); // tải lại cả những dex đã có
-const BASE = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite/';
+import { RAW, writeCredits } from './spritecollab.mjs';
+const BASE = RAW + 'sprite/'; // commit đã ghim, không theo master
 const DEX = [152,153,154,155,156,157,158,159,160,252,253,254,255,256,257,1,2,3,4,5,6,7,8,9,92,93,94,258,259,260,387,388,389,390,391,392,393,394,395];
 const ANIMS = ['Idle', 'Walk', 'Attack', 'Charge', 'Shoot', 'Hurt', 'Sleep'];
 // Boss huyền thoại/thần thoại (chu kỳ 20 trong config): chỉ cần 5 anim.
@@ -47,16 +48,12 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-const credits = [];
 for (const dex of [...DEX, ...BOSS_DEX]) {
   const animList = BOSS_DEX.includes(dex) ? BOSS_ANIMS : ANIMS;
   const id = String(dex).padStart(4, '0');
   const dir = path.join(OUT, id);
   fs.mkdirSync(dir, { recursive: true });
-  if (!FORCE && fs.existsSync(path.join(dir, 'anim.json')) && fs.existsSync(path.join(dir, 'credits.txt'))) { // đã có: bỏ qua, chỉ lấy lại tên tác giả
-    const cr0 = fs.readFileSync(path.join(dir, 'credits.txt'), 'utf8');
-    credits.push({ id, authors: [...new Set(cr0.split('\n').map((l) => l.split('\t')[1]).filter(Boolean))] }); continue;
-  }
+  if (!FORCE && fs.existsSync(path.join(dir, 'anim.json')) && fs.existsSync(path.join(dir, 'credits.txt'))) continue; // đã có: bỏ qua
   const xml = (await get(BASE + id + '/AnimData.xml')).toString('utf8');
   const all = parseAnimData(xml);
   const shadow = int(/<ShadowSize>(\d+)<\/ShadowSize>/.exec(xml)?.[1] ?? '1');
@@ -76,21 +73,7 @@ for (const dex of [...DEX, ...BOSS_DEX]) {
   fs.writeFileSync(path.join(dir, 'anim.json'), JSON.stringify(result, null, 1));
   const cr = (await get(BASE + id + '/credits.txt')).toString('utf8');
   fs.writeFileSync(path.join(dir, 'credits.txt'), cr);
-  const authors = new Set(cr.split('\n').map((l) => l.split('\t')[1]).filter(Boolean));
-  credits.push({ id, authors: [...authors] });
   console.log('ok', id, Object.keys(result.anims).length, 'anims');
 }
-const md0 = `# Credits - sprite
-
-Sprite lấy từ dự án **PMD SpriteCollab** (https://github.com/PMDCollab/SpriteCollab), giấy phép **CC BY-NC 4.0**
-(chỉ dùng phi thương mại, bắt buộc ghi công). Nhân vật Pokémon thuộc The Pokémon Company / Nintendo / Game Freak;
-dự án này là sản phẩm fan, cá nhân, không thương mại.
-
-Danh sách tác giả (trích từ credits.txt của từng dex; nguyên văn file nằm ở public/sprites/<dex>/credits.txt):
-
-${credits.map((c) => `- Dex ${c.id}: ${c.authors.join(', ') || '(xem credits.txt)'}`).join('\n')}
-`;
-const cf = path.join(ROOT, 'CREDITS.md'); const MARK = '<!-- portraits -->';
-const old = fs.existsSync(cf) ? fs.readFileSync(cf, 'utf8') : '';
-fs.writeFileSync(cf, old.includes(MARK) ? md0 + '\n' + old.slice(old.indexOf(MARK)) : md0);
+await writeCredits();
 console.log('done');

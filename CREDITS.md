@@ -1,132 +1,132 @@
-# Credits - sprite
+# Credits
 
-Sprite lấy từ dự án **PMD SpriteCollab** (https://github.com/PMDCollab/SpriteCollab), giấy phép **CC BY-NC 4.0**
-(chỉ dùng phi thương mại, bắt buộc ghi công). Nhân vật Pokémon thuộc The Pokémon Company / Nintendo / Game Freak;
-dự án này là sản phẩm fan, cá nhân, không thương mại.
+Hình ảnh lấy từ dự án **PMD SpriteCollab** (https://github.com/PMDCollab/SpriteCollab, commit `939768a8b2b7576c22434c8fdccc88749e1e5b5e`),
+giấy phép **CC BY-NC 4.0** (chỉ dùng phi thương mại, bắt buộc ghi công). Nhân vật Pokémon thuộc The Pokémon Company /
+Nintendo / Game Freak; dự án này là sản phẩm fan, cá nhân, không thương mại.
 
-Danh sách tác giả (trích từ credits.txt của từng dex; nguyên văn file nằm ở public/sprites/<dex>/credits.txt):
+Tên tác giả lấy từ `credit_names.txt` của SpriteCollab (đổi từ id Discord sang tên công khai); nguyên văn credits.txt của
+từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<dex>/credits.txt`.
 
-- Dex 0152: CHUNSOFT
-- Dex 0153: CHUNSOFT
-- Dex 0154: CHUNSOFT
-- Dex 0155: CHUNSOFT
-- Dex 0156: CHUNSOFT, <@!702275233125630042>
-- Dex 0157: CHUNSOFT, <@!356635814668664832>
-- Dex 0158: CHUNSOFT
-- Dex 0159: CHUNSOFT
-- Dex 0160: CHUNSOFT
-- Dex 0252: CHUNSOFT
-- Dex 0253: CHUNSOFT, <@!157796074457661440>, <@!702275233125630042>
-- Dex 0254: CHUNSOFT
-- Dex 0255: CHUNSOFT
-- Dex 0256: CHUNSOFT
-- Dex 0257: CHUNSOFT
+## Sprite
+
 - Dex 0001: CHUNSOFT
 - Dex 0002: CHUNSOFT
 - Dex 0003: CHUNSOFT
 - Dex 0004: CHUNSOFT
-- Dex 0005: CHUNSOFT, <@!199989579682414592>, <@!193530896211509248>, <@!217653022094786560>
-- Dex 0006: CHUNSOFT, <@!237286997645983744>
+- Dex 0005: CHUNSOFT, bwappi, Grimlin, xem credits.txt ([sprite/0005](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/sprite/0005/credits.txt))
+- Dex 0006: CHUNSOFT, Emboarger
 - Dex 0007: CHUNSOFT
 - Dex 0008: CHUNSOFT
 - Dex 0009: CHUNSOFT
 - Dex 0092: CHUNSOFT
 - Dex 0093: CHUNSOFT
-- Dex 0094: CHUNSOFT, <@!237286997645983744>
-- Dex 0258: CHUNSOFT
-- Dex 0259: CHUNSOFT
-- Dex 0260: CHUNSOFT, <@!356635814668664832>
-- Dex 0387: CHUNSOFT
-- Dex 0388: CHUNSOFT, <@!330751862590406656>
-- Dex 0389: CHUNSOFT
-- Dex 0390: CHUNSOFT
-- Dex 0391: CHUNSOFT
-- Dex 0392: CHUNSOFT, <@!330751862590406656>
-- Dex 0393: CHUNSOFT
-- Dex 0394: CHUNSOFT
-- Dex 0395: CHUNSOFT
+- Dex 0094: CHUNSOFT, Emboarger
 - Dex 0144: CHUNSOFT
 - Dex 0145: CHUNSOFT
 - Dex 0146: CHUNSOFT
-- Dex 0151: CHUNSOFT, <@!702275233125630042>
-- Dex 0150: CHUNSOFT, <@!702275233125630042>
+- Dex 0150: CHUNSOFT, JFain
+- Dex 0151: CHUNSOFT, JFain
+- Dex 0152: CHUNSOFT
+- Dex 0153: CHUNSOFT
+- Dex 0154: CHUNSOFT
+- Dex 0155: CHUNSOFT
+- Dex 0156: CHUNSOFT, JFain
+- Dex 0157: CHUNSOFT, Emmuffin
+- Dex 0158: CHUNSOFT
+- Dex 0159: CHUNSOFT
+- Dex 0160: CHUNSOFT
 - Dex 0243: CHUNSOFT
 - Dex 0244: CHUNSOFT
 - Dex 0245: CHUNSOFT
-- Dex 0250: CHUNSOFT
 - Dex 0249: CHUNSOFT
+- Dex 0250: CHUNSOFT
+- Dex 0252: CHUNSOFT
+- Dex 0253: CHUNSOFT, Deeshura, JFain
+- Dex 0254: CHUNSOFT
+- Dex 0255: CHUNSOFT
+- Dex 0256: CHUNSOFT
+- Dex 0257: CHUNSOFT
+- Dex 0258: CHUNSOFT
+- Dex 0259: CHUNSOFT
+- Dex 0260: CHUNSOFT, Emmuffin
 - Dex 0382: CHUNSOFT
 - Dex 0383: CHUNSOFT
-- Dex 0385: CHUNSOFT, <@!217653022094786560>
-- Dex 0386: CHUNSOFT
 - Dex 0384: CHUNSOFT
+- Dex 0385: CHUNSOFT, Grimlin
+- Dex 0386: CHUNSOFT
+- Dex 0387: CHUNSOFT
+- Dex 0388: CHUNSOFT, Caitemis
+- Dex 0389: CHUNSOFT
+- Dex 0390: CHUNSOFT
+- Dex 0391: CHUNSOFT
+- Dex 0392: CHUNSOFT, Caitemis
+- Dex 0393: CHUNSOFT
+- Dex 0394: CHUNSOFT
+- Dex 0395: CHUNSOFT
 - Dex 0483: CHUNSOFT
 - Dex 0484: CHUNSOFT
-- Dex 0491: CHUNSOFT, <@!544245909639397378>
 - Dex 0487: CHUNSOFT
-- Dex 0493: <@!702275233125630042>, <@!544245909639397378>, <@!237286997645983744>
+- Dex 0491: CHUNSOFT, baronessfaron
+- Dex 0493: JFain, baronessfaron, Emboarger
 
-<!-- portraits -->
 ## Chân dung (portrait)
 
-Chân dung từ **PMD SpriteCollab** (portrait/<dex>/Normal.png), CC BY-NC 4.0, ghi công theo credits.txt của từng dex (lưu tại public/portraits/<dex>/credits.txt):
-
-- Dex 0152: CHUNSOFT, <@!544245909639397378>
-- Dex 0153: CHUNSOFT, <@!322382592202637322>
-- Dex 0154: CHUNSOFT, <@!327927398941196289>
-- Dex 0155: CHUNSOFT
-- Dex 0156: CHUNSOFT, <@!322382592202637322>
-- Dex 0157: CHUNSOFT, <@!327927398941196289>
-- Dex 0158: CHUNSOFT
-- Dex 0159: CHUNSOFT, <@!322382592202637322>
-- Dex 0160: CHUNSOFT, <@!217899432652308480>
-- Dex 0252: CHUNSOFT
-- Dex 0253: CHUNSOFT, <@!457965696190513152>, <@!544245909639397378>
-- Dex 0254: CHUNSOFT, <@!327927398941196289>, <@!544245909639397378>
-- Dex 0255: CHUNSOFT
-- Dex 0256: CHUNSOFT, <@!702275233125630042>, <@!230913498916323329>
-- Dex 0257: CHUNSOFT, <@!217899432652308480>
 - Dex 0001: CHUNSOFT
-- Dex 0002: CHUNSOFT, <@!356635814668664832>
-- Dex 0003: CHUNSOFT, <@!276175146304405514>, <@!350050109741858829>
-- Dex 0004: CHUNSOFT, <@!237286997645983744>, <@!544245909639397378>
-- Dex 0005: CHUNSOFT, <@!327927398941196289>
-- Dex 0006: CHUNSOFT, <@!327927398941196289>
+- Dex 0002: CHUNSOFT, Emmuffin
+- Dex 0003: CHUNSOFT, G〜, xem credits.txt ([portrait/0003](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0003/credits.txt))
+- Dex 0004: CHUNSOFT, Emboarger, baronessfaron
+- Dex 0005: CHUNSOFT, 0palite
+- Dex 0006: CHUNSOFT, 0palite
 - Dex 0007: CHUNSOFT
-- Dex 0008: CHUNSOFT, <@!356635814668664832>
-- Dex 0009: CHUNSOFT, <@!356635814668664832>, <@!276369635304275968>
-- Dex 0092: CHUNSOFT, <@!702275233125630042>
-- Dex 0093: CHUNSOFT, <@!772726854188400641>
-- Dex 0094: CHUNSOFT, <@!1519393734008115314>, <@!772726854188400641>, <@!544245909639397378>
-- Dex 0258: CHUNSOFT
-- Dex 0259: CHUNSOFT, <@!322382592202637322>
-- Dex 0260: CHUNSOFT, <@!356635814668664832>
-- Dex 0387: CHUNSOFT
-- Dex 0388: CHUNSOFT, <@!237286997645983744>
-- Dex 0389: CHUNSOFT, <@!702275233125630042>
-- Dex 0390: CHUNSOFT, <@!356635814668664832>
-- Dex 0391: CHUNSOFT, <@!544245909639397378>, <@!356635814668664832>
-- Dex 0392: CHUNSOFT, <@!356635814668664832>
-- Dex 0393: CHUNSOFT
-- Dex 0394: CHUNSOFT, <@!237286997645983744>, <@!356635814668664832>
-- Dex 0395: CHUNSOFT, <@!327927398941196289>
+- Dex 0008: CHUNSOFT, Emmuffin
+- Dex 0009: CHUNSOFT, Emmuffin, Top\_Kec
+- Dex 0092: CHUNSOFT, JFain
+- Dex 0093: CHUNSOFT, PhillipsYoung
+- Dex 0094: CHUNSOFT, Some\_Shinx, PhillipsYoung, baronessfaron
 - Dex 0144: CHUNSOFT
 - Dex 0145: CHUNSOFT
 - Dex 0146: CHUNSOFT
-- Dex 0151: CHUNSOFT, <@!314519507869761556>, <@!350050109741858829>, <@!544245909639397378>
-- Dex 0150: CHUNSOFT, <@!544245909639397378>
-- Dex 0243: CHUNSOFT, <@!224476380790915072>
-- Dex 0244: CHUNSOFT, <@!276369635304275968>
-- Dex 0245: CHUNSOFT, <@!356635814668664832>
-- Dex 0250: CHUNSOFT, <@!533406104256905257>
-- Dex 0249: CHUNSOFT, <@!350050109741858829>
-- Dex 0382: CHUNSOFT, <@!533406104256905257>, <@!276369635304275968>
-- Dex 0383: CHUNSOFT, <@!314519507869761556>, <@!276369635304275968>
-- Dex 0385: CHUNSOFT, <@!314519507869761556>, <@!356635814668664832>
-- Dex 0386: CHUNSOFT, <@!523152081805115403>, <@!217899432652308480>
-- Dex 0384: CHUNSOFT, <@!533406104256905257>, <@!276369635304275968>
-- Dex 0483: CHUNSOFT, <@!533406104256905257>, <@!350050109741858829>
-- Dex 0484: CHUNSOFT, <@!533406104256905257>, TAYLORTRAP622, <@!544245909639397378>
-- Dex 0491: CHUNSOFT, <@!288067476963721216>, <@!544245909639397378>
-- Dex 0487: CHUNSOFT, <@!533406104256905257>, <@!350050109741858829>
-- Dex 0493: <@!544245909639397378>
+- Dex 0150: CHUNSOFT, baronessfaron
+- Dex 0151: CHUNSOFT, Mojo, G〜, baronessfaron
+- Dex 0152: CHUNSOFT, baronessfaron
+- Dex 0153: CHUNSOFT, C\_Pariah
+- Dex 0154: CHUNSOFT, 0palite
+- Dex 0155: CHUNSOFT
+- Dex 0156: CHUNSOFT, C\_Pariah
+- Dex 0157: CHUNSOFT, 0palite
+- Dex 0158: CHUNSOFT
+- Dex 0159: CHUNSOFT, C\_Pariah
+- Dex 0160: CHUNSOFT, Noo
+- Dex 0243: CHUNSOFT, programmedsleepstate
+- Dex 0244: CHUNSOFT, Top\_Kec
+- Dex 0245: CHUNSOFT, Emmuffin
+- Dex 0249: CHUNSOFT, G〜
+- Dex 0250: CHUNSOFT, CamusZekeSirius
+- Dex 0252: CHUNSOFT
+- Dex 0253: CHUNSOFT, Davilos, baronessfaron
+- Dex 0254: CHUNSOFT, 0palite, baronessfaron
+- Dex 0255: CHUNSOFT
+- Dex 0256: CHUNSOFT, JFain, Blanky
+- Dex 0257: CHUNSOFT, Noo
+- Dex 0258: CHUNSOFT
+- Dex 0259: CHUNSOFT, C\_Pariah
+- Dex 0260: CHUNSOFT, Emmuffin
+- Dex 0382: CHUNSOFT, CamusZekeSirius, Top\_Kec
+- Dex 0383: CHUNSOFT, Mojo, Top\_Kec
+- Dex 0384: CHUNSOFT, CamusZekeSirius, Top\_Kec
+- Dex 0385: CHUNSOFT, Mojo, Emmuffin
+- Dex 0386: CHUNSOFT, Noo, xem credits.txt ([portrait/0386](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0386/credits.txt))
+- Dex 0387: CHUNSOFT
+- Dex 0388: CHUNSOFT, Emboarger
+- Dex 0389: CHUNSOFT, JFain
+- Dex 0390: CHUNSOFT, Emmuffin
+- Dex 0391: CHUNSOFT, baronessfaron, Emmuffin
+- Dex 0392: CHUNSOFT, Emmuffin
+- Dex 0393: CHUNSOFT
+- Dex 0394: CHUNSOFT, Emboarger, Emmuffin
+- Dex 0395: CHUNSOFT, 0palite
+- Dex 0483: CHUNSOFT, CamusZekeSirius, G〜
+- Dex 0484: CHUNSOFT, CamusZekeSirius, TAYLORTRAP622, baronessfaron
+- Dex 0487: CHUNSOFT, CamusZekeSirius, G〜
+- Dex 0491: CHUNSOFT, Wyvernagon, baronessfaron
+- Dex 0493: baronessfaron
