@@ -1,5 +1,6 @@
 // Tài nguyên giao diện pixel sinh bằng code: khung hộp thoại 9-slice, biểu tượng 8x8, huy hiệu hệ.
 import { ELEMENT_COLORS, type Element } from '../shared/config';
+import { t, type Key } from './i18n';
 
 function canvasOf(w: number, h: number) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
@@ -63,15 +64,12 @@ export function typeIconURL(el: string): string {
   u = c.toDataURL(); typeCache.set(el, u); return u;
 }
 
-export const EL_VI: Record<Element, string> = {
-  fire: 'LỬA', water: 'NƯỚC', grass: 'CỎ', ghost: 'MA', dark: 'TỐI', ground: 'ĐẤT', rock: 'ĐÁ', ice: 'BĂNG', electric: 'ĐIỆN', psychic: 'SIÊU',
-  dragon: 'RỒNG', fighting: 'VÕ', steel: 'THÉP', flying: 'BAY', poison: 'ĐỘC', normal: 'THƯỜNG',
-};
+export const elName = (el: Element) => t(('el.' + el) as Key);
 const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 export const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 /** Màu chữ (tối hoặc trắng) đạt tương phản cao nhất trên nền huy hiệu. */
 export const inkFor = (bg: string) => [['#0a0f30', contrast(bg, '#0a0f30')], ['#000000', contrast(bg, '#000000')], ['#ffffff', contrast(bg, '#ffffff')]].sort((x, y) => (y[1] as number) - (x[1] as number))[0][0] as string;
-export function badge(el: Element): string { return `<span class="tb" style="--tc:${ELEMENT_COLORS[el]};color:${inkFor(ELEMENT_COLORS[el])}">${EL_VI[el]}</span>`; }
+export function badge(el: Element): string { return `<span class="tb" style="--tc:${ELEMENT_COLORS[el]};color:${inkFor(ELEMENT_COLORS[el])}">${elName(el)}</span>`; }
 /** Cỡ 1 pixel nghệ thuật của HUD: theo chiều cao cửa sổ, nhưng không quá lớn so với bề ngang (để bố cục luôn vừa). */
 export const unitFor = (w: number, h: number) => Math.max(2, Math.min(Math.round(h / 270), Math.floor(w / 340)));
 

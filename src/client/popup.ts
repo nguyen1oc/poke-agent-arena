@@ -1,5 +1,12 @@
 // Bảng nổi dùng chung (âm thanh, đồ họa, phiên): cùng khung, tab tiêu đề, bề rộng, vị trí dưới thanh công cụ.
 // Chỉ một bảng mở một lúc; đóng khi bấm ra ngoài, phím Esc hoặc bấm lại nút; có aria-expanded và điều hướng bàn phím.
+/** Lần tương tác gần nhất bằng bàn phím hay chuột: bấm chuột đóng bảng thì không để lại viền focus; bàn phím thì trả focus về nút. */
+let keyboardModality = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => { if (e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Alt' && e.key !== 'Meta') keyboardModality = true; }, true);
+  document.addEventListener('pointerdown', () => { keyboardModality = false; }, true);
+}
+export const afterClose = (btn: HTMLElement | null) => { if (!btn) return; if (keyboardModality) btn.focus(); else btn.blur(); };
 export interface PopupOpts { btn: HTMLElement; panel: HTMLElement; role?: 'dialog' | 'listbox'; onOpen?: () => void; onClose?: () => void }
 
 export class Popup {
@@ -25,7 +32,7 @@ export class Popup {
     if (!this.isOpen) return;
     this.panel.classList.add('hidden'); this.btn.setAttribute('aria-expanded', 'false');
     if (Popup.cur === this) { Popup.cur = null; document.body.classList.remove('popup-open'); }
-    this.o.onClose?.(); if (refocus) (this.btn as HTMLElement).focus();
+    this.o.onClose?.(); if (refocus) afterClose(this.btn as HTMLElement);
   }
 }
 
@@ -48,6 +55,7 @@ export class ListPopup extends Popup {
     });
   }
   /** Dựng lại hàng chỉ khi nội dung đổi; giữ nguyên lựa chọn, vị trí cuộn và tiêu điểm. */
+  setTitle(title: string) { (this.panel.querySelector('h4') as HTMLElement).textContent = title; this.list.setAttribute('aria-label', title); }
   setRows(rows: Row[], selected: string, note = '') {
     this.selected = selected; this.note.textContent = note; this.note.classList.toggle('hidden', !note);
     const sig = JSON.stringify([rows, selected]); if (sig === this.sig) return; this.sig = sig;

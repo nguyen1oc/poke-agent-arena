@@ -110,8 +110,15 @@ export class Demo {
       if (i % 10 === 0) items.push({ ts: at, weight: 1, apply: (e) => this.game.ingest({ session: SESSION, ts: at, k: 'prompt' } as Activity, e) });
       else items.push({ ts: at, weight: 1, apply: (e) => this.game.ingest({ session: SESSION, ts: at, k: 'usage', agent: null, input: 0, output: 6000 + Math.random() * 20000, cacheCreate: 0, cacheRead: 0 } as Activity, e) });
     }
+    // một vài subagent đã có Pokémon cùng tham gia, để tổng kết có nhiều dòng
+    const ag = [['coder', 'rpa0000001'], ['code-reviewer', 'rpa0000002'], ['researcher', 'rpa0000003']] as const;
+    for (const [t] of ag) this.game.ensureAgent(t);
+    const pre: ReplayItem[] = ag.map(([t, id], k) => ({ ts: t0 + k, weight: 0, apply: (e) => this.game.ingest({ session: SESSION, ts: t0 + k, k: 'agentStart', agent: id, agentType: t } as Activity, e) }));
+    items.forEach((it, n) => { if (n % 3 === 1) { const id = ag[(n / 3 | 0) % 3][1]; const a = it.apply; it.apply = (e) => this.game.ingest({ session: SESSION, ts: it.ts, k: 'usage', agent: id, input: 0, output: 4000 + (n % 7) * 1500, cacheCreate: 0, cacheRead: 0 } as Activity, e); void a; } });
+    items.unshift(...pre);
+    ag.forEach(([, id]) => items.push({ ts, weight: 0, apply: (e) => this.game.ingest({ session: SESSION, ts, k: 'agentEnd', agent: id, completed: true } as Activity, e) }));
     let i = 0; this.paused = true;
-    this.rp = new ReplayEngine({ game: this.game, source: { next: () => items[i++] ?? null }, from: t0, to: ts, work: items.length, send: (e) => this.out(e),
+    this.rp = new ReplayEngine({ game: this.game, source: { next: () => items[i++] ?? null }, from: t0, to: ts, work: 150, send: (e) => this.out(e),
       onDone: () => { this.rp = null; this.paused = false; } });
   }
   replayCmd(c: { op: 'skip' } | { op: 'speed'; v: number }) { if (!this.rp) return; if (c.op === 'skip') this.rp.skip(); else this.rp.setSpeed(c.v); }

@@ -80,9 +80,9 @@ select option { background: #12205a; color: #fff; }
 .card.flash { border-image-source: var(--f-btn); }
 
 #hint { position: fixed; right: calc(var(--u) * 3px); bottom: calc(var(--u) * 33px); font-size: .75em; color: var(--dim); opacity: .85; pointer-events: none; display: none; }
-#banner { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); text-align: center; font-size: 2.2em; color: var(--gold); padding: calc(var(--u) * 2px) calc(var(--u) * 8px); animation: pop 2.3s steps(12) both; pointer-events: none; text-shadow: var(--px) var(--px) 0 #070b24; }
+#banner { position: fixed; left: 50%; top: 22%; transform: translate(-50%, 0); text-align: center; font-size: 1.6em; color: var(--gold); padding: calc(var(--u) * 2px) calc(var(--u) * 8px); animation: pop 2.3s steps(12) both; pointer-events: none; text-shadow: var(--px) var(--px) 0 #070b24; }
 #banner small { display: block; font-size: .4em; color: #fff; text-shadow: none; }
-@keyframes pop { 0% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } 10% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } 18% { transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pop { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0; } 10% { transform: translate(-50%, 0) scale(1.1); opacity: 1; } 18% { transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
 
 /* chữ nổi: số sát thương pixel, nhảy theo bước */
 .floater { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 1.15em; text-shadow: var(--px) 0 #070b24, calc(var(--px) * -1) 0 #070b24, 0 var(--px) #070b24, 0 calc(var(--px) * -1) #070b24, var(--px) var(--px) #070b24; animation: rise 1.4s steps(14) both; }
@@ -425,3 +425,18 @@ body.replaying #feed { visibility: hidden; }
 #replaySum li { line-height: 1.2; } #replaySum li.ev { color: var(--gold); }
 #replaySum .hint { opacity: .7; font-size: .8em; text-align: center; flex: none; }
 @media (prefers-reduced-motion: reduce) { #replay .track .fill { transition: none; } }
+
+/* ?demo=1&clean=1: ảnh giới thiệu, không có cột nút demo */
+body.clean #demoTools, body.clean #hint { display: none !important; }
+
+/* nút đổi ngôn ngữ VI | EN: cùng kích thước các ô khác; hết chỗ thì chỉ hiện mã đang dùng */
+.tool[data-langtoggle] { color: #fff; }
+.tool[data-langtoggle] .lg { opacity: .55; }
+.tool[data-langtoggle] .lg.on { color: var(--gold); opacity: 1; }
+.tool[data-langtoggle] .lsep { margin: 0 var(--u); opacity: .4; }
+.tools-compact .tool[data-langtoggle] .lg:not(.on), .tools-compact .tool[data-langtoggle] .lsep { display: none; }
+.pwin { position: relative; }
+.pwin .plang { position: absolute; top: var(--sp2); right: var(--sp2); z-index: 1; }
+.pwin .plang:hover { border-image-source: var(--f-btnh); }
+.pwin .tool.plang { width: calc(var(--u) * 26px); padding: 0 var(--sp2); }
+.tools-compact .pwin .tool[data-langtoggle] .lg:not(.on), .tools-compact .pwin .tool[data-langtoggle] .lsep { display: inline; }

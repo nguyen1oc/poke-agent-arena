@@ -4,6 +4,7 @@ import { isLine, LINES, LINE_ORDER, PICK, agentLabel, pairKey } from '../shared/
 import { esc } from './esc';
 import type { GameEvent, XpInfo } from '../shared/types';
 import type { Transport } from './transport';
+import { onLang, t } from './i18n';
 
 const pad = (n: number) => String(n).padStart(4, '0');
 interface Q { agent: string; ids: Set<string>; deadline: number }
@@ -14,6 +15,7 @@ export class SummonPicker {
   private shown = ''; private timer = 0;
   constructor(private tr: Transport, private getXp: (key: string) => XpInfo | undefined) {
     this.root.id = 'summonPick'; this.root.className = 'box hidden'; document.body.appendChild(this.root);
+    onLang(() => { if (this.queue.size) this.render(true); });
     this.root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-line]'); if (b) void this.choose(b.dataset.line!); });
   }
   get pendingAgents() { return [...this.queue.keys()]; }
@@ -46,12 +48,12 @@ export class SummonPicker {
     if (!this.timer) this.timer = window.setInterval(() => this.render(false), 500);
     this.root.classList.remove('hidden');
     const secs = this.secs(q);
-    if (!full && this.shown === q.agent) { const t = this.root.querySelector('.sct'); if (t) t.textContent = `${secs} giây`; return; }
+    if (!full && this.shown === q.agent) { const el = this.root.querySelector('.sct'); if (el) el.textContent = t('sc.secs', { s: secs }); return; }
     this.shown = q.agent;
     const more = this.queue.size - 1;
     const cells = LINE_ORDER.map((id) => { const x = this.getXp(pairKey(q.agent, id)); const lv = x && x.xp > 0 ? (x.max ? 'MAX' : 'Lv ' + x.level) : 'Lv 1';
       return `<button class="sc" data-line="${id}" title="${esc(LINES[id].forms[0].name)}"><img src="/portraits/${pad(LINES[id].forms[0].dex)}/Normal.png" alt=""><small>${esc(LINES[id].forms[0].name)}</small><i>${lv}</i></button>`; }).join('');
-    this.root.innerHTML = `<div class="sch"><b>${esc(agentLabel(q.agent))}</b>${q.ids.size > 1 ? ` x${q.ids.size}` : ''} vừa xuất hiện<span class="scm">${more > 0 ? `+${more} chờ` : ''}</span></div>
-      <div class="scn">Chọn Pokémon (tự chọn sau <span class="sct">${secs} giây</span>)</div><div class="scg">${cells}</div>`;
+    this.root.innerHTML = `<div class="sch"><b>${esc(agentLabel(q.agent))}</b>${q.ids.size > 1 ? ` x${q.ids.size}` : ''} ${esc(t('sc.appeared'))}<span class="scm">${more > 0 ? esc(t('sc.waiting', { n: more })) : ''}</span></div>
+      <div class="scn">${t('sc.choose', { s: `<span class="sct">${esc(t('sc.secs', { s: secs }))}</span>` })}</div><div class="scg">${cells}</div>`;
   }
 }

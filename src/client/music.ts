@@ -9,7 +9,7 @@ export const MODES: MusicMode[] = ['battle', 'elite', 'calm'];
 export const TARGET_RMS = 0.055;
 export const MAX_BYTES = 40 * 1024 * 1024;
 
-export interface Plan { kind: 'file' | 'chip'; src: MusicSource; key: string; title: string; urls: { intro?: string; loop: string } | null; note?: string }
+export interface Plan { kind: 'file' | 'chip'; src: MusicSource; key: string; title: string; urls: { intro?: string; loop: string } | null; note?: 'chip' | 'default' }
 const NAME = /^[a-z0-9-]{1,40}\.ogg$/;
 
 export class MusicLibrary {
@@ -32,12 +32,12 @@ export class MusicLibrary {
   resolve(mode: MusicMode, pref: MusicSource): Plan {
     const order: MusicSource[] = pref === 'chip' ? ['chip'] : pref === 'own' ? ['own', 'default', 'chip'] : ['default', 'chip'];
     for (const src of order) {
-      if (src === 'chip') return { kind: 'chip', src, key: 'chip:' + mode, title: '8-bit tự sinh', urls: null, note: pref !== 'chip' ? 'chưa có file, dùng 8-bit' : undefined };
+      if (src === 'chip') return { kind: 'chip', src, key: 'chip:' + mode, title: '', urls: null, note: pref !== 'chip' ? 'chip' : undefined };
       if (src === 'own' && this.own[mode]) { const key = `own:${mode}:${this.own[mode]}`; if (!this.failed.has(key)) return { kind: 'file', src, key, title: this.own[mode]!, urls: { loop: '/user-music/' + mode } }; }
       const d = this.manifest[mode];
-      if (src === 'default' && d) { const key = 'default:' + d.loop; if (!this.failed.has(key)) return { kind: 'file', src, key, title: d.title, urls: { intro: d.intro ? '/music/' + d.intro : undefined, loop: '/music/' + d.loop }, note: pref === 'own' ? 'chưa có file của bạn, dùng mặc định' : undefined }; }
+      if (src === 'default' && d) { const key = 'default:' + d.loop; if (!this.failed.has(key)) return { kind: 'file', src, key, title: d.title, urls: { intro: d.intro ? '/music/' + d.intro : undefined, loop: '/music/' + d.loop }, note: pref === 'own' ? 'default' : undefined }; }
     }
-    return { kind: 'chip', src: 'chip', key: 'chip:' + mode, title: '8-bit tự sinh', urls: null };
+    return { kind: 'chip', src: 'chip', key: 'chip:' + mode, title: '', urls: null };
   }
 }
 

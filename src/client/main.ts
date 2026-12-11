@@ -8,6 +8,10 @@ import { ALL_SFX, AudioEngine, renderMusic, renderSfx } from './audio';
 import { SoundUi } from './soundui';
 import { connectBackend, type AgentsReply, type Transport } from './transport';
 import { World } from './world';
+import { applyStatic, bindLangToggle, onLang, t, type Key } from './i18n';
+import type { NoticePart } from '../shared/types';
+
+applyStatic(); bindLangToggle();
 
 const q = new URLSearchParams(location.search);
 const hud = new Hud();
@@ -20,12 +24,16 @@ document.addEventListener('click', (e) => { const t = (e.target as HTMLElement).
 let demo: Demo | null = null;
 let summon: SummonPicker | null = null;
 // Thông báo từ server (file lưu được khôi phục / hỏng / từ phiên bản mới hơn): hiện đến khi người dùng đóng. textContent: không chèn HTML.
-let shownNotice = '';
-const showNotice = (t: string) => { if (!t || t === shownNotice) return; shownNotice = t; document.getElementById('noticeText')!.textContent = t; document.getElementById('notice')!.classList.remove('hidden'); };
+let shownNotice = ''; let noticeParts: NoticePart[] | null = null;
+/** Server chỉ gửi mã + giá trị; câu chữ dựng ở đây theo ngôn ngữ đang chọn (và dựng lại khi đổi ngôn ngữ). */
+const noticeText = (parts: NoticePart[]) => parts.map((p) => { const v: Record<string, string | number> = { ...p.v }; if (typeof v.why === 'string') v.why = t(('n.why.' + v.why) as Key); return t(('n.' + p.code) as Key, v); }).join(' ');
+const showNotice = (parts: NoticePart[]) => { const key = JSON.stringify(parts); if (!parts.length || key === shownNotice) return; shownNotice = key; noticeParts = parts; document.getElementById('noticeText')!.textContent = noticeText(parts).slice(0, 600); document.getElementById('notice')!.classList.remove('hidden'); };
+onLang(() => { if (noticeParts) document.getElementById('noticeText')!.textContent = noticeText(noticeParts).slice(0, 600); });
 document.getElementById('noticeOk')?.addEventListener('click', () => document.getElementById('notice')!.classList.add('hidden'));
-const onEvents = (evs: GameEvent[]) => { for (const e of evs) if (e.t === 'snapshot' && typeof e.notice === 'string') showNotice(e.notice.slice(0, 600)); world.apply(evs); summon?.handle(evs); };
+const onEvents = (evs: GameEvent[]) => { for (const e of evs) if (e.t === 'snapshot' && Array.isArray(e.notice)) showNotice(e.notice.slice(0, 6)); world.apply(evs); summon?.handle(evs); };
 let transport: Transport;
 const isDemo = q.get('demo') === '1';
+if (isDemo && q.get('clean') === '1') document.body.classList.add('clean'); // chỉ để chụp ảnh giới thiệu: ẩn cột nút demo, không đổi gì khi chơi
 
 /** Kênh demo: cùng giao diện lệnh nhưng chạy trong RAM của trang, không đụng file. */
 function demoTransport(d: Demo): Transport {
@@ -49,7 +57,7 @@ function demoTransport(d: Demo): Transport {
 }
 
 if (isDemo) {
-  hud.showDemoTools(true); hud.setStatus('demo', 'DEMO');
+  hud.showDemoTools(true); hud.setStatus('demo');
   demo = new Demo(onEvents);
   transport = demoTransport(demo);
   if (q.get('auto') === '0') demo.auto = false;
@@ -76,7 +84,7 @@ if (isDemo) {
   document.getElementById('demoBtn')!.addEventListener('click', () => { location.search = '?demo=1'; });
   transport = connectBackend(
     onEvents,
-    (on) => hud.setStatus(on ? 'on' : 'off', on ? 'Trực tiếp' : 'Mất kết nối, đang thử lại...'),
+    (on) => hud.setStatus(on ? 'on' : 'off'),
   );
 }
 

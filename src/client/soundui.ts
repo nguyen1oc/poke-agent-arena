@@ -2,9 +2,10 @@
 import type { AudioEngine, MusicMode } from './audio';
 import type { MusicSource } from './music';
 import { Popup } from './popup';
+import { onLang, t } from './i18n';
 
-const MODE_ROWS: { m: MusicMode; label: string }[] = [{ m: 'battle', label: 'Chiến đấu' }, { m: 'elite', label: 'Boss elite' }, { m: 'calm', label: 'Yên bình' }];
-const SRC_LABEL: Record<MusicSource, string> = { default: 'Mặc định', chip: '8-bit', own: 'Nhạc của bạn' };
+const MODE_ROWS: { m: MusicMode; key: 'snd.battle' | 'snd.elite' | 'snd.calm' }[] = [{ m: 'battle', key: 'snd.battle' }, { m: 'elite', key: 'snd.elite' }, { m: 'calm', key: 'snd.calm' }];
+const SRC_KEY = { default: 'snd.default', chip: 'snd.chip', own: 'snd.own' } as const;
 
 const ICON: Record<string, { pal: Record<string, string>; rows: string[] }> = {
   on: { pal: { w: '#f4f6ff', y: '#ffe45c' }, rows: ['...w....', '..ww..y.', 'wwww.y.y', 'wwww.y.y', 'wwww.y.y', 'wwww.y.y', '..ww..y.', '...w....'] },
@@ -22,13 +23,21 @@ export class SoundUi {
   private btn = document.getElementById('sndBtn') as HTMLButtonElement; private panel = document.getElementById('sndPanel') as HTMLElement; readonly pop: Popup;
   constructor(private a: AudioEngine) {
     this.pop = new Popup({ btn: this.btn, panel: this.panel, onOpen: () => (document.getElementById('sndMusic') as HTMLElement | null)?.focus() });
-    this.panel.innerHTML = `<h4 class="tab">Âm thanh</h4>
-      <div class="srow"><span>Nhạc</span><input type="range" id="sndMusic" min="0" max="100"><b id="sndMusicV"></b></div>
-      <div class="srow"><span>Hiệu ứng</span><input type="range" id="sndSfx" min="0" max="100"><b id="sndSfxV"></b></div>
-      <label class="srow chk"><span>Tắt tiếng (phím M)</span><input type="checkbox" id="sndMute"></label>
-      <label class="srow chk"><span>Phát khi cửa sổ bị ẩn</span><input type="checkbox" id="sndBg"></label>
-      ${MODE_ROWS.map((r) => `<div class="srow ms"><span>${r.label}</span><button type="button" class="btn srcbtn" id="sndSrc_${r.m}" aria-label="Nguồn nhạc ${r.label}: bấm để đổi"></button></div><div class="strack" id="sndTr_${r.m}"></div>`).join('')}
+    this.build(); this.bind();
+    a.onChange = () => this.sync(); this.sync();
+    onLang(() => { this.build(); this.bind(); this.sync(); });
+  }
+  private build() {
+    this.panel.innerHTML = `<h4 class="tab">${t('snd.title')}</h4>
+      <div class="srow"><span>${t('snd.music')}</span><input type="range" id="sndMusic" min="0" max="100"><b id="sndMusicV"></b></div>
+      <div class="srow"><span>${t('snd.sfx')}</span><input type="range" id="sndSfx" min="0" max="100"><b id="sndSfxV"></b></div>
+      <label class="srow chk"><span>${t('snd.mute')}</span><input type="checkbox" id="sndMute"></label>
+      <label class="srow chk"><span>${t('snd.bg')}</span><input type="checkbox" id="sndBg"></label>
+      ${MODE_ROWS.map((r) => `<div class="srow ms"><span>${t(r.key)}</span><button type="button" class="btn srcbtn" id="sndSrc_${r.m}" aria-label="${t('snd.srcAria', { mode: t(r.key) })}"></button></div><div class="strack" id="sndTr_${r.m}"></div>`).join('')}
       <p id="sndNote"></p>`;
+  }
+  private bind() {
+    const a = this.a;
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     for (const id of ['sndMusic', 'sndSfx']) $<HTMLInputElement>(id).addEventListener('input', (e) => (e.target as HTMLElement).style.setProperty('--v', (e.target as HTMLInputElement).value + '%'));
     $<HTMLInputElement>('sndMusic').addEventListener('input', (e) => a.setMusic(Number((e.target as HTMLInputElement).value) / 100));
@@ -41,25 +50,24 @@ export class SoundUi {
       const order: MusicSource[] = ['default', 'chip', 'own'], cur = a.prefs.src[r.m];
       for (let i = 1; i <= order.length; i++) { const n = order[(order.indexOf(cur) + i) % order.length]; if (a.lib.has(r.m, n) || n === 'chip') { a.setSource(r.m, n); break; } }
     });
-    a.onChange = () => this.sync(); this.sync();
   }
   sync() {
     const a = this.a, p = a.prefs, $ = (id: string) => document.getElementById(id) as HTMLInputElement;
     const state = p.mute ? 'off' : a.locked ? 'lock' : 'on';
     // cập nhật tại chỗ (không dựng lại nút): dựng lại giữa pointerdown và click làm mất cú click đầu tiên
     if (!this.img) { this.img = document.createElement('img'); this.img.alt = ''; this.img.className = 'ic'; this.lab = document.createElement('span'); this.lab.className = 'tl'; this.btn.textContent = ''; this.btn.append(this.img, this.lab); }
-    this.img.src = icon(state); this.lab!.textContent = p.mute ? 'Im lặng' : a.locked ? 'Chạm để bật' : 'Âm thanh';
-    this.btn.title = p.mute ? 'Đang tắt tiếng (M để bật)' : a.locked ? 'Trình duyệt chặn âm thanh cho tới khi bạn bấm vào cửa sổ' : 'Âm thanh (M: tắt/bật)';
+    this.img.src = icon(state); this.lab!.textContent = t(p.mute ? 'snd.btnMuted' : a.locked ? 'snd.btnLocked' : 'snd.btnOn');
+    this.btn.title = t(p.mute ? 'snd.tipMuted' : a.locked ? 'snd.tipLocked' : 'snd.tipOn');
     $('sndMusic').value = String(Math.round(p.music * 100)); $('sndSfx').value = String(Math.round(p.sfx * 100));
     for (const id of ['sndMusic', 'sndSfx']) $(id).style.setProperty('--v', $(id).value + '%');
     document.getElementById('sndMusicV')!.textContent = Math.round(p.music * 100) + '%'; document.getElementById('sndSfxV')!.textContent = Math.round(p.sfx * 100) + '%';
     for (const r of MODE_ROWS) {
       const sb = document.getElementById('sndSrc_' + r.m) as HTMLButtonElement, plan = a.planOf(r.m), cur = p.src[r.m] as MusicSource;
       const alt = (['default', 'chip', 'own'] as MusicSource[]).filter((x) => x !== cur && (a.lib.has(r.m, x) || x === 'chip')).length;
-      sb.textContent = SRC_LABEL[cur] + (a.lib.has(r.m, cur) || cur === 'chip' ? '' : cur === 'own' ? ' (chưa có file)' : ' (chưa tải)') + (alt ? ' \u25B8' : ''); sb.disabled = !alt;
-      document.getElementById('sndTr_' + r.m)!.textContent = '\u25B6 ' + plan.title + (plan.note ? ' (' + plan.note + ')' : '');
+      sb.textContent = t(SRC_KEY[cur]) + (a.lib.has(r.m, cur) || cur === 'chip' ? '' : cur === 'own' ? t('snd.noFile') : t('snd.notDl')) + (alt ? ' \u25B8' : ''); sb.disabled = !alt;
+      document.getElementById('sndTr_' + r.m)!.textContent = '\u25B6 ' + (plan.kind === 'chip' ? t('snd.chipTitle') : plan.title) + (plan.note ? ' (' + t(plan.note === 'chip' ? 'snd.noteChip' : 'snd.noteDefault') + ')' : '');
     }
     $('sndMute').checked = p.mute; $('sndBg').checked = p.bg;
-    document.getElementById('sndNote')!.textContent = a.locked ? 'Âm thanh sẽ bật khi bạn bấm vào cửa sổ (ví dụ nút Bắt đầu).' : '';
+    document.getElementById('sndNote')!.textContent = a.locked ? t('snd.lockedNote') : '';
   }
 }
