@@ -4,17 +4,22 @@
   "private": true,
   "type": "module",
   "description": "Đấu trường 3D: Claude Code live dưới dạng Pokémon đấu boss (chỉ chạy local).",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node scripts/launch.mjs",
     "app": "node scripts/launch.mjs",
-    "dev": "vite build && tsx server/index.ts",
-    "serve": "tsx server/index.ts",
+    "dev": "vite build && node --import tsx server/index.ts",
+    "serve": "node --import tsx server/index.ts",
     "build": "vite build && node scripts/build-electron.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "assets": "node scripts/fetch-sprites.mjs && node scripts/fetch-portraits.mjs",
+    "assets": "node scripts/fetch-sprites.mjs && node scripts/fetch-portraits.mjs && node scripts/fetch-music.mjs",
     "sprites": "node scripts/fetch-sprites.mjs",
-    "portraits": "node scripts/fetch-portraits.mjs"
+    "portraits": "node scripts/fetch-portraits.mjs",
+    "music": "node scripts/fetch-music.mjs",
+    "credits": "node scripts/build-credits.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
@@ -22,7 +27,6 @@
     "@types/ws": "^8.18.2",
     "electron": "^45.7.0",
     "esbuild": "^0.28.2",
-    "playwright-core": "^1.65.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

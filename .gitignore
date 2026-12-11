@@ -12,6 +12,9 @@ arena.config.json
 # Hình Pokémon: không đăng lại, tải về bằng scripts/fetch-*.mjs
 public/sprites/
 public/portraits/
+# Nhạc: bản CC0 tải bằng scripts/fetch-music.mjs; music/ là nhạc riêng của người dùng
+public/music/
+music/
 screenshots/
 
 # File tạm, profile trình duyệt, log
@@ -21,6 +24,7 @@ screenshots/
 coverage/
 *.log
 *.tmp
+*.pid
 
 # Bí mật, transcript Claude
 .env
