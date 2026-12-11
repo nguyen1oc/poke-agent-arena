@@ -34,7 +34,7 @@ function serveFile(url: string): Response {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1360, height: 820, minWidth: 900, minHeight: 600, backgroundColor: '#070a1c', title: 'Poke Agent Arena', autoHideMenuBar: true,
+    width: 1360, height: 820, minWidth: 900, minHeight: 600, backgroundColor: '#070a1c', title: 'Poke Agent Arena', autoHideMenuBar: true, icon: path.join(__dirname, '..', 'electron', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true,
       spellcheck: false, devTools: false, webviewTag: false, allowRunningInsecureContent: false, experimentalFeatures: false,
@@ -65,7 +65,7 @@ else {
       dialog.showErrorBox('Poke Agent Arena', backend.lockMessage); backend = null; app.exit(3); return;
     }
     const trusted = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => !!e.senderFrame && e.senderFrame.url.startsWith(ORIGIN + '/');
-    ipcMain.handle('arena:cmd', (e, raw) => (trusted(e) ? backend!.exec(raw) : { ok: false, error: 'không tin cậy' }));
+    ipcMain.handle('arena:cmd', (e, raw) => (trusted(e) ? backend!.exec(raw) : { ok: false, error: 'untrusted sender' }));
     ipcMain.on('arena:ready', (e) => { if (trusted(e) && win) { win.webContents.send('arena:status', true); win.webContents.send('arena:events', [backend!.snapshot()]); } });
     backend.onEvents((evs) => { if (win && !win.isDestroyed()) win.webContents.send('arena:events', evs); });
     createWindow();

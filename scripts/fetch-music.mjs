@@ -2,6 +2,7 @@
 // giới hạn kích thước, ghim SHA-256 của gói và của từng file, chỉ lấy đúng tên file âm thanh đã liệt kê (không giải nén cả gói,
 // không dùng tên file trong gói để ghi ra đĩa nên không có path traversal). Offline hoặc lỗi thì thoát mã 0 (game dùng nhạc 8-bit tự sinh).
 import crypto from 'node:crypto';
+import { tr } from './lang.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -27,10 +28,10 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 /** Đọc thư mục trung tâm của zip (không zip64), trả về Map tên -> mục. Từ chối tên có '..', đường dẫn tuyệt đối, '\\' hoặc NUL. */
 export function zipIndex(buf) {
   let e = -1; for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (buf.readUInt32LE(i) === 0x06054b50) { e = i; break; }
-  if (e < 0) throw new Error('không phải zip');
+  if (e < 0) throw new Error('not a zip');
   const n = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16); const map = new Map();
   for (let k = 0; k < n; k++) {
-    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error('zip hỏng');
+    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error('broken zip');
     const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), usize = buf.readUInt32LE(p + 24);
     const nl = buf.readUInt16LE(p + 28), el = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), off = buf.readUInt32LE(p + 42);
     const name = buf.subarray(p + 46, p + 46 + nl).toString('utf8');
@@ -41,11 +42,11 @@ export function zipIndex(buf) {
   return map;
 }
 export function zipRead(buf, ent) {
-  if (ent.usize > MAX_ENTRY) throw new Error('mục quá lớn');
-  const p = ent.off; if (p + 30 > buf.length || buf.readUInt32LE(p) !== 0x04034b50) throw new Error('zip hỏng');
+  if (ent.usize > MAX_ENTRY) throw new Error('entry too large');
+  const p = ent.off; if (p + 30 > buf.length || buf.readUInt32LE(p) !== 0x04034b50) throw new Error('broken zip');
   const start = p + 30 + buf.readUInt16LE(p + 26) + buf.readUInt16LE(p + 28); const raw = buf.subarray(start, start + ent.csize);
   const out = ent.method === 0 ? raw : ent.method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: MAX_ENTRY }) : null;
-  if (!out || out.length !== ent.usize) throw new Error('giải nén lỗi');
+  if (!out || out.length !== ent.usize) throw new Error('extraction failed');
   return out;
 }
 const isOgg = (b) => b.length > 4 && b.toString('latin1', 0, 4) === 'OggS';
@@ -53,9 +54,9 @@ const isOgg = (b) => b.length > 4 && b.toString('latin1', 0, 4) === 'OggS';
 async function download(url) {
   const r = await fetch(url, { headers: { 'User-Agent': 'poke-agent-arena-music-fetch' }, signal: AbortSignal.timeout(300000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  const len = Number(r.headers.get('content-length') ?? 0); if (len > MAX_ARCHIVE) throw new Error('gói quá lớn');
+  const len = Number(r.headers.get('content-length') ?? 0); if (len > MAX_ARCHIVE) throw new Error('archive too large');
   const chunks = []; let total = 0;
-  for await (const c of r.body) { total += c.length; if (total > MAX_ARCHIVE) throw new Error('gói quá lớn'); chunks.push(c); }
+  for await (const c of r.body) { total += c.length; if (total > MAX_ARCHIVE) throw new Error('archive too large'); chunks.push(c); }
   return Buffer.concat(chunks);
 }
 
@@ -66,21 +67,21 @@ export async function main() {
   for (const a of ARCHIVES) {
     if (a.entries.every((e) => have(e.out) === e.sha)) continue;
     try {
-      console.log('[music] tải', a.file);
+      console.log(tr('[music] tải', '[music] downloading'), a.file);
       const buf = await download(BASE + a.file);
-      if (sha(buf) !== a.sha) throw new Error('SHA-256 của gói không khớp (bỏ qua gói)');
+      if (sha(buf) !== a.sha) throw new Error('archive SHA-256 mismatch (archive skipped)');
       const idx = zipIndex(buf);
       for (const e of a.entries) {
-        const ent = idx.get(e.name); if (!ent) throw new Error('thiếu mục trong gói');
+        const ent = idx.get(e.name); if (!ent) throw new Error('entry missing in archive');
         const data = zipRead(buf, ent);
-        if (sha(data) !== e.sha || !isOgg(data)) throw new Error('SHA-256/định dạng của file không khớp');
+        if (sha(data) !== e.sha || !isOgg(data)) throw new Error('file SHA-256/format mismatch');
         const tmp = path.join(OUT, e.out + '.tmp'); fs.writeFileSync(tmp, data); fs.renameSync(tmp, path.join(OUT, e.out));
       }
-    } catch (err) { failed++; console.error('[music] bỏ qua', a.file + ':', err.message); }
+    } catch (err) { failed++; console.error(tr('[music] bỏ qua', '[music] skipped'), a.file + ':', err.message); }
   }
   // manifest chỉ liệt kê bản nhạc có đủ file hợp lệ
   const ok = {}; for (const [k, v] of Object.entries(MANIFEST)) if ([v.intro, v.loop].filter(Boolean).every((f) => have(f) !== null)) ok[k] = v;
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({ tracks: ok }, null, 1));
-  console.log('[music] có', Object.keys(ok).length + '/3 bản nhạc' + (failed ? ' (một số gói không tải được; game dùng nhạc 8-bit tự sinh cho phần thiếu)' : ''));
+  console.log(tr('[music] có', '[music] have'), Object.keys(ok).length + tr('/3 bản nhạc', '/3 tracks') + (failed ? tr(' (một số gói không tải được; game dùng nhạc 8-bit tự sinh cho phần thiếu)', ' (some archives could not be downloaded; the game uses generated 8-bit music for the rest)') : ''));
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error('[music] lỗi:', e.message); }).finally(() => { process.exitCode = 0; });
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(tr('[music] lỗi:', '[music] error:'), e.message); }).finally(() => { process.exitCode = 0; });
