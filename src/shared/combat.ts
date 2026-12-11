@@ -35,6 +35,8 @@ export class Combat {
   stats = { attacks: 0, faints: 0, wipes: 0, revives: 0 };
   /** Cả sân đang gục (đã tính wipe, boss không đánh, bộ đếm đòn đứng yên). */
   wiped = false;
+  /** Chiếu lại lịch sử: boss đánh cho có, HP không bao giờ về 0 (không ai gục, không mất XP). */
+  noFaint = false;
   private now() { return this.host.now ? this.host.now() : 0; }
 
   constructor(private host: CombatHost, private rng: () => number) {}
@@ -90,7 +92,7 @@ export class Combat {
   }
   private hurt(c: CombatCreature, mult: number) {
     const loss = this.host.hitFraction(c.key) * mult;
-    const before = c.frac; c.frac = Math.max(0, c.frac - loss);
+    const before = c.frac; c.frac = Math.max(this.noFaint ? 0.02 : 0, c.frac - loss);
     let fainted = false;
     let xpLoss = 0, downMs = 0;
     if (c.frac <= 0) {

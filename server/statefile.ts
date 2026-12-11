@@ -32,6 +32,15 @@ export function validateState(j: unknown): string | null {
     if (!fin(b.promptsOnBoss) || b.promptsOnBoss < 0 || typeof b.elite !== 'boolean' || typeof b.armorCracked !== 'boolean') return 'boss sai';
   }
   if (g.dv !== undefined && !fin(g.dv)) return 'dv sai';
+  if (g.recs !== undefined) {
+    if (!Array.isArray(g.recs) || g.recs.length > 500) return 'recs sai';
+    for (const r of g.recs) if (!r || typeof r !== 'object' || typeof r.session !== 'string' || r.session.length > 200 || !fin(r.ts) || !fin(r.T) || r.T < 0 || !fin(r.D) || r.D < 0) return 'recs sai';
+  }
+  if (g.tasks !== undefined) {
+    if (!g.tasks || typeof g.tasks !== 'object' || Array.isArray(g.tasks)) return 'tasks sai';
+    const es = Object.entries(g.tasks); if (es.length > 300) return 'tasks sai';
+    for (const [k, v] of es) if (k.length > 80 || !fin(v) || v < 0) return 'tasks sai';
+  }
   if (g.drips !== undefined) {
     if (!Array.isArray(g.drips) || g.drips.length > 500) return 'drips sai';
     for (const d of g.drips) if (!d || typeof d !== 'object' || typeof d.id !== 'string' || typeof d.key !== 'string' || typeof d.session !== 'string' || typeof d.main !== 'boolean' || !fin(d.rem) || d.rem < 0 || !fin(d.left) || !fin(d.ivl)) return 'drips sai';

@@ -16,6 +16,10 @@ export type Activity =
   | { k: 'sessionRest'; session: string }
   | { k: 'sessionGone'; session: string };
 
+export interface ReplaySummary {
+  from: number; to: number; prompts: number; tokens: number; damage: number; bosses: number; skipped: boolean;
+  xp: { key: string; gain: number }[]; levelups: { key: string; level: number; evolved: boolean }[];
+}
 export interface BossState { n: number; hp: number; hpMax: number; elite: boolean; promptsOnBoss: number; armorCracked: boolean; armorNeed: number }
 export interface XpInfo { key: string; xp: number; level: number; stage: number; max: boolean; levelStartXp: number; nextXp: number | null }
 export interface CreatureInfo { id: string; session: string; key: string; main: boolean; resting: boolean; frac: number; fainted: boolean; pending?: boolean; agent?: string; pendingMs?: number; downMs?: number }
@@ -26,7 +30,7 @@ export interface AttackHit { id: string; lossFrac: number; frac: number; fainted
 /** Sự kiện gửi tới trình duyệt. */
 export type GameEvent =
   | { t: 'assign'; agent: string; line: string; key: string; info: XpInfo; auto: boolean }
-  | { t: 'snapshot'; started: boolean; assign: Record<string, string>; boss: BossState; xp: XpInfo[]; creatures: CreatureInfo[]; sessions: string[]; demo?: boolean; notice?: string }
+  | { t: 'snapshot'; started: boolean; assign: Record<string, string>; boss: BossState; xp: XpInfo[]; creatures: CreatureInfo[]; sessions: string[]; demo?: boolean; notice?: string; replay?: { from: number; to: number; frac: number; speed: number } }
   | { t: 'summon'; id: string; session: string; key: string; main: boolean; resumed: boolean; frac?: number; pending?: boolean; agent?: string; pendingMs?: number }
   | { t: 'resolve'; agent: string; line: string; key: string; ids: string[]; auto: boolean; info: XpInfo }
   | { t: 'leave'; id: string }
@@ -44,4 +48,10 @@ export type GameEvent =
   | { t: 'heal'; reason: 'prompt' | 'kill'; list: { id: string; frac: number }[] }
   | { t: 'wipe'; bossHp: number; n: number; reviveMs: number }
   | { t: 'bossDead'; n: number }
-  | { t: 'bossSpawn'; boss: BossState };
+  | { t: 'bossSpawn'; boss: BossState }
+  /** Chiếu lại phần việc lúc vắng mặt: start (kèm khoảng thời gian), progress, end (kèm tổng kết). */
+  | { t: 'replay'; phase: 'start'; from: number; to: number; seconds: number; speed: number }
+  | { t: 'replay'; phase: 'progress'; frac: number; speed: number }
+  | { t: 'replay'; phase: 'end'; summary: ReplaySummary }
+  /** Sau khi chiếu xong: các loại agent chưa có Pokémon (XP đang giữ) cần hỏi một lần. */
+  | { t: 'replayAsk'; agents: string[] };

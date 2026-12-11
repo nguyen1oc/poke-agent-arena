@@ -2,13 +2,15 @@
 // Không log nội dung; chỉ đếm.
 import fs from 'node:fs';
 import path from 'node:path';
-import { SERVER } from '../src/shared/config';
-import { Game } from '../src/shared/game';
+import { REPLAY, SERVER } from '../src/shared/config';
+import { Game, creatureId } from '../src/shared/game';
+import { ReplayEngine, type ReplayItem } from '../src/shared/replay';
 import { BUILTIN_AGENTS, MAIN_AGENT, agentLabel } from '../src/shared/config';
 import { agentKey } from '../src/shared/rules';
 import { detectAgents, type Detected } from './detect';
 import { fileKey } from './paths';
 import { openRegular, readHead } from './safefs';
+import { LineReader, MergedLines, scanPending, tailOf, type RLine } from './replaysource';
 import { acquireLock, loadState, saveState, type Lock, type StateFile } from './statefile';
 import type { Activity, GameEvent } from '../src/shared/types';
 import { parseLine, parseTs, type FileCtx } from './parser';
@@ -20,13 +22,14 @@ interface FileState extends FileCtx {
   alive: boolean; endTurnAt: number | null; lastDataAt: number; lastChangeAt: number;
   agentType: string | null;
 }
+interface RSrc { f: FileState; reader: LineReader }
 interface SessState { lastAt: number; rested: boolean; gone: boolean }
 
 const META_MAX = 4096; // .meta.json chỉ có vài chục byte; đọc tối đa 4 KB
 const MAX_CHUNK = 16 * 1024 * 1024;
 const LINE_RE = /"type"\s*:\s*"(assistant|user|system)"/;
 
-export interface ArenaOpts { dir: string; stateFile: string; now?: () => number; autoStart?: boolean; claudeDir?: string }
+export interface ArenaOpts { dir: string; stateFile: string; now?: () => number; autoStart?: boolean; claudeDir?: string; /** Chiếu lại phần việc lúc game đóng (mặc định tắt: bắt kịp im lặng). */ replay?: boolean; replayCfg?: typeof REPLAY }
 export interface AgentInfo { id: string; label: string; source: 'main' | 'user' | 'plugin' | 'project' | 'builtin' | 'seen'; model: string | null; used: boolean; line: string | null; collapsed: boolean }
 
 export class Arena {
@@ -90,7 +93,9 @@ export class Arena {
     if (this.game.legacyD) this.reseedFromHistory();
     // Đọc main trước (để có danh sách prompt), rồi subagent. Không phát hiệu ứng.
     const list = [...this.files.values()].sort((a, b) => Number(b.main) - Number(a.main));
+    const plan = this.opts.replay ? this.planReplay(list) : null;
     for (const f of list) {
+      if (plan?.has(f)) continue; // file có phần chưa xử lý đáng kể: sẽ được chiếu lại
       if (!f.main) this.startAgent(f, false);
       this.readNew(f, false);
     }
@@ -110,6 +115,7 @@ export class Arena {
     }
     this.ready = true;
     this.save(true);
+    if (plan) this.beginReplay(plan);
   }
 
   /** State cũ (D theo prompt): đọc lại lịch sử CHỈ ĐỌC vào một Game tạm để lấy M theo công thức mới. Không đụng offsets/XP/boss thật ngoài hpMax (giữ phần trăm). */
@@ -262,9 +268,106 @@ export class Arena {
     this.game.dirty = true;
   }
 
+  // ---------- chiếu lại ----------
+  private rp: { engine: ReplayEngine; merged: MergedLines<RSrc>; srcs: RSrc[]; alive: Set<FileState>; prelude: Activity[]; from: number; to: number } | null = null;
+  private planInfo: { work: number; from: number; to: number; limits: Map<FileState, number> } | null = null;
+  private rpChain = false;
+  get replaying() { return !!this.rp; }
+  /** Những file có phần chưa xử lý đáng kể (>= minWork) sau mốc bắt đầu; null = không chiếu (bắt kịp im lặng). */
+  private planReplay(list: FileState[]): Set<FileState> | null {
+    const startTs = this.game.startTs; if (startTs === null) return null; // lần đầu: không chiếu lịch sử trước mốc bắt đầu
+    const cfg = this.opts.replayCfg ?? REPLAY, limits = new Map<FileState, number>();
+    for (const f of list) { try { const st = fs.lstatSync(f.path); if (st.isFile() && st.size > f.offset) limits.set(f, st.size); } catch { /* bỏ */ } }
+    if (!limits.size) return null;
+    const scan = scanPending([...limits].map(([f, limit]) => ({ path: f.path, offset: f.offset, limit })), startTs);
+    if (scan.work < cfg.minWork) return null;
+    this.planInfo = { work: scan.work, from: scan.minTs, to: scan.maxTs, limits };
+    return new Set(limits.keys());
+  }
+  private beginReplay(plan: Set<FileState>) {
+    const info = this.planInfo!; this.planInfo = null; const startTs = this.game.startTs!;
+    const srcs: RSrc[] = [...plan].map((f) => ({ f, reader: new LineReader(f.path, f.offset, info.limits.get(f)!) }));
+    const merged = new MergedLines(srcs); const alive = new Set<FileState>(); const prelude: Activity[] = [];
+    for (const f of this.files.values()) { // subagent đang dở lúc đóng (đã lưu sát thương task): đưa lại lên sân, khôi phục mốc end_turn/im lặng để kết thúc đúng chỗ như chiếu liền một mạch
+      if (f.main || !this.game.hasTask(creatureId(f.session, f.agent))) continue;
+      const tl = tailOf(f.path, f.offset); const ts = tl?.ts ?? f.mtimeMs;
+      f.alive = true; f.lastDataAt = ts; f.endTurnAt = tl?.endTurn ? ts : null; alive.add(f);
+      const start = this.agentStartAct(f, ts) as Extract<Activity, { k: 'agentStart' }>; f.started = true; // ts = dòng đầu của file: đúng bản ghi prompt như lúc bắt đầu ban đầu
+      prelude.push({ ...start, resume: true });
+    }
+    const engine = new ReplayEngine({
+      game: this.game, from: info.from, to: info.to, work: info.work, cfg: this.opts.replayCfg,
+      source: { next: () => { const m = merged.next(); return m ? this.replayItem(m.src, m.line) : null; } },
+      send: (e) => this.emit(e), onApplied: () => this.save(),
+      finalize: () => this.finalizeReplay(),
+      onDone: () => { this.rp = null; this.save(true); const ask = this.game.unassignedTypes(); if (ask.length) this.emit([{ t: 'replayAsk', agents: ask }]); },
+    });
+    this.rp = { engine, merged, srcs, alive, prelude, from: info.from, to: info.to };
+  }
+  private replayItem(src: RSrc, line: RLine): ReplayItem {
+    const rp = this.rp!, f = src.f;
+    return {
+      ts: line.ts, weight: line.weight,
+      apply: () => {
+        const startTs = this.game.startTs ?? 0; const acts: Activity[] = [];
+        if (rp.prelude.length) { acts.push(...rp.prelude); rp.prelude.length = 0; }
+        acts.push(...this.expireAlive(rp, line.ts));
+        if (!f.main) {
+          if (!f.started) { acts.push(this.agentStartAct(f, line.ts)); f.started = true; f.alive = true; rp.alive.add(f); }
+          else if (!f.alive) { acts.push({ k: 'agentStart', session: f.session, agent: f.agent!, agentType: f.agentType ?? 'other', ts: line.ts, resume: true }); f.alive = true; rp.alive.add(f); }
+        }
+        const r = parseLine(line.text, f, line.ts); this.stats.linesParsed++;
+        if (!f.main) { f.lastDataAt = line.ts; f.lastChangeAt = line.ts; if (r.subEndTurn) f.endTurnAt = line.ts; else if (r.events.length) f.endTurnAt = null; }
+        acts.push(...r.events);
+        f.offset = line.end; f.size = Math.max(f.size, line.end); this.offsets[f.rel] = f.offset; this.game.dirty = true; // tiến độ khớp đúng các sự kiện đã áp
+        const out: GameEvent[] = [];
+        for (const a of acts) out.push(...this.game.ingest(a, 'ts' in a && a.ts >= startTs));
+        return out;
+      },
+    };
+  }
+  private agentStartAct(f: FileState, ts: number): Activity {
+    const meta = this.readMeta(f); f.agentType = meta?.agentType ?? 'other'; this.seenTypes.add(agentKey(f.agentType));
+    return { k: 'agentStart', session: f.session, agent: f.agent!, agentType: f.agentType, ts: Math.min(ts, this.firstTs(f)) };
+  }
+  /** Subagent đã xong / im lặng quá lâu theo THỜI GIAN SỰ KIỆN (giống poll() ở chế độ trực tiếp). */
+  private expireAlive(rp: { alive: Set<FileState> }, ts: number, wallNow = false): Activity[] {
+    const acts: Activity[] = [];
+    for (const f of rp.alive) {
+      let completed: boolean;
+      if (f.endTurnAt !== null && ts - f.endTurnAt >= SERVER.subagentQuietMs) completed = true;
+      else if (f.endTurnAt === null && ts - f.lastDataAt > SERVER.turnIdleMs) completed = false;
+      else continue;
+      void wallNow; f.alive = false; f.endTurnAt = null; rp.alive.delete(f);
+      acts.push({ k: 'agentEnd', session: f.session, agent: f.agent!, ts, completed });
+    }
+    return acts;
+  }
+  /** Cuối chiếu lại: kết thúc các subagent đã xong theo giờ thật, chốt vị trí đọc, đặt lại trạng thái nghỉ của các phiên. */
+  private finalizeReplay(): GameEvent[] {
+    const rp = this.rp!, startTs = this.game.startTs ?? 0, now = this.now(), out: GameEvent[] = [];
+    for (const a of this.expireAlive(rp, now)) out.push(...this.game.ingest(a, a.k !== 'sessionRest' && 'ts' in a && a.ts >= startTs));
+    for (const s of rp.srcs) { s.f.offset = Math.max(s.f.offset, s.reader.pos); this.offsets[s.f.rel] = s.f.offset; try { s.f.size = fs.statSync(s.f.path).size; } catch { /* bỏ */ } }
+    for (const [session, s] of this.sess) if (s.rested && !s.gone) out.push(...this.game.ingest({ k: 'sessionRest', session }, true));
+    this.game.dirty = true;
+    return out;
+  }
+  /** Gọi định kỳ (Backend ~100 ms; test truyền giờ giả). */
+  replayTick(nowMs = this.now()) {
+    const rp = this.rp; if (!rp) return;
+    try { rp.engine.tick(nowMs); } catch { this.abortReplay(); return; }
+    if (this.rp && this.rp.engine.skipping && !this.rpChain) { this.rpChain = true; setImmediate(() => { this.rpChain = false; this.replayTick(); }); } // tua nhanh: chạy từng lát, không chặn server
+  }
+  private abortReplay() { this.rp = null; const ev = this.game.setReplay(false); this.save(true); this.emit([this.game.snapshot(), ...ev]); }
+  replayCmd(op: 'skip' | 'speed', v?: number): boolean {
+    const rp = this.rp; if (!rp) return false;
+    if (op === 'skip') { rp.engine.skip(); setImmediate(() => this.replayTick()); } else if (v !== undefined) rp.engine.setSpeed(v);
+    return true;
+  }
+
   // ---------- vòng lặp ----------
   poll(): void {
-    if (!this.ready) return;
+    if (!this.ready || this.rp) return; // đang chiếu lại: sự kiện trực tiếp chờ trong file, sẽ được đọc ngay sau đó theo đúng thứ tự
     const t = this.now();
     if (this.cycle++ % 4 === 0) this.discover(true);
     for (const f of this.files.values()) {
@@ -296,6 +399,7 @@ export class Arena {
     this.timer = setInterval(() => { try { this.poll(); } catch { /* không để server chết */ } }, SERVER.pollMs);
   }
   stop() {
+    this.rp = null; // tiến độ đã được ghi nhất quán sau từng dòng; save(true) bên dưới lưu đúng trạng thái hiện tại
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     if (this.ready) this.save(true);
@@ -303,7 +407,11 @@ export class Arena {
   }
   /** Nhịp nhanh (vài trăm ms): đòn thường rải đều, hết giờ nằm. */
   fast() { if (this.ready) this.emit(this.game.tick(this.now())); }
-  snapshot(): GameEvent { const s = this.game.snapshot(); if (this.notice && s.t === 'snapshot') s.notice = this.notice; return s; }
+  snapshot(): GameEvent {
+    const s = this.game.snapshot(); if (this.notice && s.t === 'snapshot') s.notice = this.notice;
+    if (this.rp && s.t === 'snapshot') s.replay = { from: this.rp.from, to: this.rp.to, frac: this.rp.engine.frac, speed: this.rp.engine.speed };
+    return s;
+  }
 
   // ---------- giao diện chọn Pokémon ----------
   /** Danh sách agent cho màn chọn: chỉ id/nhãn/model/nguồn/dòng gán; không có đường dẫn hay nội dung. */

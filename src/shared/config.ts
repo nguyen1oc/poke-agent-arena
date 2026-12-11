@@ -450,5 +450,22 @@ export const DRIP = {
   maxHits: 6,
   comboWindowMs: 3500,            // client: các đòn thường liền nhau trong khoảng này cộng dồn "xN"
 };
+// ---------------- Chiếu lại phần việc làm lúc game đóng ----------------
+export const REPLAY = {
+  minWork: 5,            // dưới mức này (số prompt + số message sau mốc bắt đầu) coi như không bỏ lỡ gì đáng kể: không chiếu
+  minSec: 10,            // thời lượng chiếu tối thiểu / tối đa (giây, tốc độ x1); trần cứng 60 giây
+  maxSec: 60,
+  secPerWork: 0.3,       // thời lượng = minSec + secPerWork * công việc, kẹp trong [minSec, maxSec]
+  stepMax: 1.2,          // mỗi đơn vị công việc chiếm tối đa bao nhiêu giây (ít việc: gần như bình thường; nhiều việc: nhanh hơn để vừa thời lượng)
+  windowMs: 150,         // gom sự kiện theo cửa sổ này; việc nhiều thì dùng cửa sổ dài (montage)
+  montageWindowMs: 500,
+  visibleMax: 3000,      // lịch sử quá dài: chỉ chiếu phần cuối này, phần trước tua nhanh (cùng luật, không vẽ)
+  summaryMs: 10000,      // hộp tổng kết tự đóng sau
+  deathScale: 0.35,      // client: rút ngắn cảnh boss chết khi đang chiếu lại
+  sfxPerSec: 5,          // client: tối đa số âm thanh mỗi giây khi đang chiếu lại
+  tickMs: 100,           // nhịp điều khiển của server
+  sliceMs: 30,           // mỗi nhịp tối đa chạy bao lâu (không chặn server)
+  speeds: [1, 2, 4],
+};
 // Giới hạn thời gian cảnh boss chết (client): bắt đầu chết sau tối đa, và boss kế đứng vững sau tối đa
 export const DEATH = { startMaxMs: 1500, nextMaxMs: 3000, compressAbove: 8 };
