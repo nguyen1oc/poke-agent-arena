@@ -26,13 +26,28 @@ Game chạy trong cửa sổ Electron. Nếu Electron không chạy được, sc
 
 ## Bắt đầu chơi
 
-1. Game quét các agent Claude Code có trên máy.
-2. Chọn Pokémon cho từng agent: 12 starter gen 1–4 hoặc Gastly.
-3. Bấm **Bắt đầu**. Từ lúc này prompt mới được tính; lịch sử cũ không cộng XP.
+1. Lần đầu chỉ chọn **một** Pokémon cho agent chính (12 starter gen 1–4 hoặc Gastly), rồi bấm **Bắt đầu**. Từ lúc này prompt mới được tính; lịch sử cũ không cộng XP. Các agent khác chưa được gán trước.
+2. Khi một subagent **thật sự xuất hiện**, game xử lý theo loại agent của nó:
+   - Loại đã có Pokémon: dùng luôn, không hỏi.
+   - Loại chưa có và trên sân có tối đa 5 subagent (tính cả con mới): hiện hộp chọn nhỏ ở góc dưới bên phải, không chặn trận đấu. Có 13 dòng Pokémon kèm level của cặp (agent, Pokémon). Lựa chọn được nhớ. Nhiều loại cùng chờ thì xếp hàng, mỗi loại một câu hỏi.
+   - Trong lúc chờ, subagent đứng trên sân dưới dạng viên Poké Ball pixel: đòn đánh vẫn tính, XP được giữ lại và cộng đúng một lần vào cặp được chọn.
+   - Sau 30 giây không chọn, hoặc subagent xong việc trước, game tự chọn: ngẫu nhiên có trọng số theo level trong các dòng loại agent đó đã nuôi (level cao dễ trúng hơn); chưa nuôi dòng nào thì chọn ngẫu nhiên, ưu tiên dòng chưa ai dùng. Kết quả được giữ làm lựa chọn của loại đó.
+   - Từ subagent thứ 6 trở đi trên sân: không hỏi. Chọn ngẫu nhiên theo cùng quy tắc, chỉ cho riêng con đó, không tạo hay đổi lựa chọn của loại agent.
+   - Muốn đổi sau này: nút **Pokémon** ở góc trên (gồm cả các agent đã quét thấy trên máy). Hai ngưỡng 5 subagent và 30 giây nằm trong `PICK` của `src/shared/config.ts`.
+   - Khởi động lại hoặc đọc bù lịch sử không hiện hộp chọn cho subagent cũ.
 
 Muốn xem thử trước thì bấm **Demo**; demo không ảnh hưởng XP thật.
 
 **Điều khiển:** kéo chuột để xoay, lăn chuột để zoom, phím mũi tên để xoay và nghiêng camera.
+
+### Âm thanh và nhạc
+
+Hiệu ứng luôn là âm 8-bit tự sinh bằng mã. Nhạc nền có ba chế độ (chiến đấu, boss elite, yên bình), mỗi chế độ chọn riêng trong bảng **Âm thanh** (nút trên thanh công cụ): **Mặc định**, **8-bit** (nhạc tự sinh, chạy offline) hoặc **Nhạc của bạn**. Bảng hiện tên bài đang phát.
+
+- **Mặc định:** ba bản nhạc CC0 từ OpenGameArt, tải một lần vào `public/music` khi chạy `./poke-arena.sh` hoặc `npm run music` (không nằm trong repo). Offline hoặc tải lỗi thì game tự dùng nhạc 8-bit. Gói tải về được kiểm tra SHA-256 và giới hạn dung lượng.
+- **Nhạc của bạn:** tạo thư mục `music/` cạnh file `package.json` và đặt vào đó các file `battle`, `elite`, `calm` với đuôi `.ogg`, `.mp3` hoặc `.wav` (ví dụ `music/battle.mp3`). Chỉ đúng ba tên này được đọc, tối đa 40 MB mỗi file, không có gì được tải đi đâu. Nhạc được cân về cùng mức to với nhạc mặc định và chuyển mờ dần giữa các chế độ.
+- Chỉ đặt vào `music/` nhạc bạn có quyền sử dụng (tự làm, được cấp phép, hoặc miễn phí bản quyền). Dự án không cung cấp và không dẫn tới nhạc ripped từ game.
+- Âm lượng nhạc, hiệu ứng và tắt tiếng (phím M) áp dụng cho cả ba nguồn.
 
 ## Luật chơi
 
@@ -47,13 +62,17 @@ Muốn xem thử trước thì bấm **Demo**; demo không ảnh hưởng XP th�
 ### Sát thương
 
 ```
-T      = output + 0,25 × (input + cache_write)
-Damage = 100 × √(T / 1000)     # T là tổng của cả đội trong một prompt
+T_msg   = output + 0,25 × (input + cache_write)     # của MỘT message trả lời
+D_msg   = 100 × √(T_msg / 1000)                      # căn bậc hai theo từng message
+D_prompt = tổng D_msg của cả đội trong prompt đó
 ```
 
 - Token đọc lại từ cache không tính, nếu không chat càng dài đánh càng đau.
+- Message cùng id lớn dần (streaming) chỉ cộng phần tăng `D_mới − D_cũ`, nên khởi động lại không tính đôi.
 - Mỗi level cộng 0,75% sát thương, tối đa 60%.
-- **Charge:** subagent làm xong thì đánh thêm 30% tổng sát thương nó đã gây trong task.
+- **Đòn liên tục:** mỗi message đánh ngay 40% bằng kỹ năng (kèm số token), 60% còn lại là các đòn thường nhỏ do cùng con đó tung, cứ 1,75 giây một đòn (2 đến 6 đòn tùy lượng). Message mới đến khi chưa tung hết thì dồn lại và tung nhanh hơn. Hết lượt, subagent xong việc hoặc rời sân thì phần còn lại gộp vào đòn kết. Tổng sát thương mỗi message không đổi; số hiển thị chỉ ghi tổng token ở đòn kỹ năng, đòn thường cộng dồn "x4".
+- **Charge:** subagent làm xong thì đánh thêm 30% tổng sát thương nó đã gây trong task (cộng với phần đòn thường chưa tung).
+- Phần sát thương dư khi hạ boss chuyển sang boss kế (tối đa hạ 3 boss một đòn, dư nữa bỏ).
 
 ### XP và tiến hóa
 
@@ -68,19 +87,22 @@ Damage = 100 × √(T / 1000)     # T là tổng của cả đội trong một p
 
 ### Boss
 
-20 Pokémon huyền thoại, từ Articuno đến Arceus, rồi lặp lại vô hạn. Mỗi boss nhiều máu hơn con trước 3%, tối đa 2,5 lần; mỗi boss thứ 5 là boss lớn, thêm 50% máu. Mức máu chỉnh theo sức đánh gần đây của bạn.
+20 Pokémon huyền thoại, từ Articuno đến Arceus, rồi lặp lại vô hạn. Máu boss `n` = `M × min(50, 20 × 1,03^(n−1)) × (2 nếu n chia hết cho 5)`, trong đó M là trung vị `D_prompt` của 50 prompt gần nhất (cùng công thức mới). Máu không lấy từ chỉ số Pokémon. Boss 1 khoảng 20 × M.
 
 - Cứ 6 lần dùng tool, boss đánh một đòn, ưu tiên con gây nhiều sát thương nhất. Bạn nghỉ thì boss cũng nghỉ.
 - Tool lỗi thì con đó bị phản đòn ngay.
 - Boss lớn đánh cả đội.
-- Quá 25 prompt chưa hạ được thì giáp vỡ, boss nhận gấp đôi sát thương.
+- Giáp vỡ sau `ceil(1,5 × hệ số máu)` prompt trên cùng boss (boss 1: 30; boss lớn tính cả hệ số 2). Từ đó boss nhận gấp đôi sát thương. Thanh giáp gộp nhóm khi cần để luôn vừa khung và ghi `n/giới hạn`.
+- Boss đã chết thì không bị đánh thêm và không đánh trả nữa, kể cả đòn đang bay. Sự kiện của boss kế phải đợi nó xuất hiện rồi mới diễn, nhiều quá thì nén lại; cảnh chết tối đa khoảng 1,5 giây để bắt đầu và 3 giây để boss kế đứng vững.
 
-### Máu và hồi sinh
+### Máu, gục và hồi sinh
 
 - Hồi 10% mỗi prompt, 30% khi hạ boss.
-- Con bị gục gây nửa sát thương, dồn lại chờ tung sau. Agent thật vẫn làm việc bình thường.
-- Subagent hồi sinh sau 5 lần dùng tool thành công, agent chính hồi sinh ở prompt kế tiếp, đều với 50% máu.
-- Cả đội gục thì boss hồi 15% máu và cả đội đứng dậy. Không thua, không mất XP.
+- **Gục:** cặp Pokémon đó mất 3 XP, nhưng không bao giờ xuống dưới mốc đầu level hiện tại (không mất level hay tiến hóa). Con gục nằm 5 giây (đồng hồ server) rồi tự đứng dậy với 50% máu, bất tử 2 giây, và nhả sát thương đã cất thành một đòn. Số `-3 XP` (mất thực tế, ẩn nếu 0) và đếm ngược 5-4-3-2-1 hiện trên đầu.
+- Trong lúc nằm, con đó không làm gì: không kỹ năng, không đòn thường, không đạn, không hiệu ứng. Đòn token vẫn tính nhưng chỉ giảm nửa và dồn vào kho; đòn thường chưa tung cũng vào kho. Agent thật vẫn làm việc bình thường.
+- Subagent xong việc khi đang nằm thì tung đòn cuối (kho + Charge) rồi rời sân; nếu xong trước khi gục thì kho gộp vào đòn kết.
+- Cả đội gục thì boss hồi 15% máu (một lần), boss không đánh và bộ đếm đòn đứng yên; tất cả đứng dậy cùng lúc sau 5 giây. Mỗi con chỉ mất XP một lần lúc gục của nó.
+- Khởi động lại khi main đang nằm: nằm tiếp đúng thời gian còn lại, XP không bị trừ lại. Con gục khi đọc lịch sử không mất XP.
 
 ## Tùy chỉnh
 
@@ -106,12 +128,15 @@ Game đọc lịch sử Claude Code trên máy và không sửa thư mục `.cla
 ## Dành cho người phát triển
 
 ```bash
-npm install
+npm ci               # đúng phiên bản trong package-lock.json (hoặc npm install)
 npm test             # kiểm thử
 npm run typecheck    # kiểm tra kiểu
 npm run assets       # tải hình Pokémon
-npm run dev          # chạy bản web tại http://127.0.0.1:5174 (thêm ?demo=1 để xem demo)
+npm run dev          # chạy bản web; in ra một URL kèm mã dùng một lần, hãy mở đúng URL đó
+npm run credits      # dựng lại CREDITS.md từ credits.txt có sẵn (không tải lại hình)
 ```
+
+Bản web (`npm run dev`, cửa sổ dự phòng) bảo vệ kênh dữ liệu và lệnh bằng token ngẫu nhiên mỗi lần chạy: URL in ra có `?k=<mã dùng một lần>`, server đổi nó lấy cookie phiên HttpOnly + SameSite=Strict rồi chuyển về trang chính. Không có cookie thì WebSocket, `/api/cmd` và `/user-music` bị từ chối; yêu cầu cross-site cũng bị từ chối. Chế độ demo (`?demo=1`) không cần server. Sprite được tải từ một commit SpriteCollab đã ghim (`scripts/spritecollab.mjs`).
 
 | Thư mục | Nội dung |
 |---|---|
@@ -127,6 +152,7 @@ Game dựa vào định dạng lịch sử nội bộ của Claude Code, nên m�
 ## Ghi công và bản quyền
 
 - Sprite và chân dung: [PMD SpriteCollab](https://github.com/PMDCollab/SpriteCollab), CC BY-NC 4.0, chỉ dùng phi thương mại. Tác giả: [`CREDITS.md`](CREDITS.md). Hình không nằm trong repo.
+- Nhạc mặc định (CC0, OpenGameArt): chi tiết ở [`CREDITS.md`](CREDITS.md). Không nằm trong repo.
 - Chỉ số Pokémon: [PokeAPI](https://pokeapi.co).
 - Font: [VT323](https://fonts.google.com/specimen/VT323).
 
