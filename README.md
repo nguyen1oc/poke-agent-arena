@@ -34,7 +34,19 @@ Game chạy trong cửa sổ Electron. Nếu Electron không chạy được, sc
    - Sau 30 giây không chọn, hoặc subagent xong việc trước, game tự chọn: ngẫu nhiên có trọng số theo level trong các dòng loại agent đó đã nuôi (level cao dễ trúng hơn); chưa nuôi dòng nào thì chọn ngẫu nhiên, ưu tiên dòng chưa ai dùng. Kết quả được giữ làm lựa chọn của loại đó.
    - Từ subagent thứ 6 trở đi trên sân: không hỏi. Chọn ngẫu nhiên theo cùng quy tắc, chỉ cho riêng con đó, không tạo hay đổi lựa chọn của loại agent.
    - Muốn đổi sau này: nút **Pokémon** ở góc trên (gồm cả các agent đã quét thấy trên máy). Hai ngưỡng 5 subagent và 30 giây nằm trong `PICK` của `src/shared/config.ts`.
-   - Khởi động lại hoặc đọc bù lịch sử không hiện hộp chọn cho subagent cũ.
+   - Khi chiếu lại phần việc lúc vắng mặt (xem mục dưới), subagent chưa có Pokémon hiện dưới dạng viên Poké Ball, XP được giữ, và game hỏi **một lần cho mỗi loại** sau khi chiếu xong (không tự chọn sau 30 giây).
+
+### Khi game đang đóng
+
+Lần mở lại, phần việc Claude Code đã làm lúc bạn vắng mặt được **chiếu lại trên màn hình** thay vì cộng lặng lẽ:
+
+- Mọi prompt, đòn đánh, subagent, boss bị hạ, lên cấp và tiến hóa chạy qua đúng luật của chế độ trực tiếp, theo thứ tự thời gian giữa các phiên. Máu, XP và boss bắt đầu từ giá trị đã lưu.
+- Khoảng lặng được nén lại. Thời lượng khoảng 10 đến 60 giây tùy khối lượng việc, tối đa 60 giây. Việc rất nhiều thì được gộp theo từng prompt hoặc từng agent, phần xa nhất tua nhanh không vẽ, nhưng luôn thấy boss bị hạ, tiến hóa và trạng thái boss cuối.
+- Khung **Trận đấu lúc bạn vắng mặt** có thanh tiến độ, nút x1, x2, x4 và **Bỏ qua** (áp dụng phần còn lại ngay, kết quả y hệt). Kết thúc có hộp tổng kết (prompt, token, sát thương, boss bị hạ, XP từng Pokémon, lên cấp, tiến hóa); bấm hoặc đợi 10 giây để đóng.
+- Trong lúc chiếu boss vẫn tấn công cho đẹp nhưng **không ai gục và không ai mất XP**; hết chiếu mọi Pokémon đầy máu. Đòn Charge vẫn được tính.
+- Việc mới xảy ra khi đang chiếu được xếp hàng chạy sau, đúng thứ tự. Mở nhiều cửa sổ hoặc tải lại trang không chiếu lần hai. Đóng game giữa chừng thì lần sau chiếu tiếp phần còn lại, không mất và không tính đôi.
+- Không chiếu khi chỉ lỡ vài việc, và không bao giờ chiếu lịch sử trước lúc bạn bấm **Bắt đầu** lần đầu. Tắt hẳn bằng `ARENA_REPLAY=0` (khi đó game cộng lặng lẽ). Các con số nằm trong `REPLAY` của `src/shared/config.ts`.
+- Nút **Chiếu lại** trong Demo chạy thử với dữ liệu giả.
 
 Muốn xem thử trước thì bấm **Demo**; demo không ảnh hưởng XP thật.
 
@@ -102,7 +114,7 @@ D_prompt = tổng D_msg của cả đội trong prompt đó
 - Trong lúc nằm, con đó không làm gì: không kỹ năng, không đòn thường, không đạn, không hiệu ứng. Đòn token vẫn tính nhưng chỉ giảm nửa và dồn vào kho; đòn thường chưa tung cũng vào kho. Agent thật vẫn làm việc bình thường.
 - Subagent xong việc khi đang nằm thì tung đòn cuối (kho + Charge) rồi rời sân; nếu xong trước khi gục thì kho gộp vào đòn kết.
 - Cả đội gục thì boss hồi 15% máu (một lần), boss không đánh và bộ đếm đòn đứng yên; tất cả đứng dậy cùng lúc sau 5 giây. Mỗi con chỉ mất XP một lần lúc gục của nó.
-- Khởi động lại khi main đang nằm: nằm tiếp đúng thời gian còn lại, XP không bị trừ lại. Con gục khi đọc lịch sử không mất XP.
+- Khởi động lại khi main đang nằm: nằm tiếp đúng thời gian còn lại, XP không bị trừ lại. Khi chiếu lại phần việc lúc vắng mặt thì không ai gục.
 
 ## Tùy chỉnh
 
@@ -120,6 +132,24 @@ Nếu Claude Code chạy trong WSL còn game chạy trên Windows, tạo `arena.
 ```
 
 **Chơi lại từ Lv1:** tắt game rồi xóa `data/state.json`. Tiến độ riêng cho từng máy: không chép `data/state.json` sang máy khác (đường dẫn transcript khác nhau nên sẽ bị đếm lại).
+
+## Changelog
+
+### 2026-12-11
+- Mở game sau khi vắng mặt: phần việc đã làm được chiếu lại thành một trận đấu ngắn (tối đa 60 giây) có thanh tiến độ, x1/x2/x4 và nút Bỏ qua.
+- Hộp tổng kết cuối trận: prompt, token, sát thương, boss bị hạ, XP từng Pokémon, lên cấp, tiến hóa.
+- Đang chiếu lại thì không ai gục hay mất XP; subagent chưa có Pokémon được hỏi một lần cho mỗi loại sau khi chiếu xong.
+- Đóng game giữa lúc chiếu thì lần sau chiếu tiếp đúng chỗ dừng, không mất và không đếm đôi.
+- Nút Chiếu lại trong Demo để xem thử.
+- Bảo mật chặt hơn: chỉ cửa sổ do game mở mới điều khiển được, file lưu quyền riêng tư hơn, danh sách ghi công có tên đầy đủ.
+
+### 2026-12-10
+- Bảng chọn Đồ họa và Phiên mở dạng hộp chọn kiểu pixel thay cho danh sách của trình duyệt.
+- Thanh máu mới trên đầu từng Pokémon: tên, level, hệ, thanh máu ba tông màu, trạng thái ngủ và bất tử.
+- Nút Demo gọn hơn, viền mỏng hơn, chỉ còn một nút điều khiển.
+- Boss có máu và giáp theo số prompt; mất kết nối hoặc cắt giữa chừng không làm mất tiến độ.
+- Nhạc nền và hiệu ứng âm thanh pixel, chỉnh âm lượng từng phần.
+- Bố cục tự co giãn theo cỡ cửa sổ, nhật ký dễ đọc hơn, thanh máu boss thu dần mượt.
 
 ## Quyền riêng tư
 
