@@ -41,3 +41,14 @@ Thumbs.db
 Desktop.ini
 .vscode/
 .idea/
+
+# docs/: chỉ nhận ảnh giới thiệu (hình ảnh minh họa, logo); không file nào khác
+docs/*
+!docs/images/
+!docs/logo/
+docs/images/*
+!docs/images/*.png
+!docs/images/*.gif
+docs/logo/*
+!docs/logo/*.svg
+!docs/logo/*.png

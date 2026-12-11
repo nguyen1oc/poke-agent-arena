@@ -1,189 +1,230 @@
-# Poke Agent Arena
+<p align="center"><img src="docs/logo/a-lockup.svg" alt="Poke Agent Arena logo: a terminal prompt chevron forming a sword hilt, its blade striking a red horned boss, with a blinking cursor, next to the words POKE AGENT ARENA" width="560"></p>
 
-Biến Claude Code thành một trận đánh boss Pokémon 3D theo phong cách pixel.
+<p align="center"><a href="README.vi.md">Tiếng Việt</a> · <b>English</b></p>
 
-Agent chính là một Pokémon luôn có mặt trên sân. Mỗi subagent được gọi là thêm một Pokémon vào trận. Token bạn dùng thành sát thương, prompt bạn gõ thành XP.
+**Turn Claude Code into a pixel-art 3D Pokémon boss fight: tokens are damage, subagents are Pokémon.**
 
-> **Đang phát triển.** Chưa chạy thử trên Windows thật. Dự án fan cá nhân, phi thương mại.
+<p align="center"><img src="docs/images/hero.gif" alt="Demo: subagents are summoned, use skills and a Charge attack, the boss is defeated and the next boss appears" width="720"></p>
 
-## Cài và chạy
+> **A personal, non-commercial fan project, still in development** (not yet tested on real Windows). Not affiliated with Nintendo, Game Freak, The Pokémon Company or Anthropic. Pokémon sprites and portraits are the work of the [PMD SpriteCollab](https://github.com/PMDCollab/SpriteCollab) artists (CC BY-NC 4.0, non-commercial use only); **the GIF and screenshots in this repository also show those sprites**. See [Credits and copyright](#credits-and-copyright).
 
-Cần [Node.js](https://nodejs.org) 22 trở lên, và Claude Code chạy trên cùng máy.
+The main agent is a Pokémon that is always on the field. Every subagent you call adds another Pokémon to the fight. The tokens you spend become damage, the prompts you type become XP.
+
+## What maps to what
+
+| In Claude Code | In the game |
+|---|---|
+| A prompt you type | XP (main agent +1, each subagent type +0.2) and 10% healing |
+| Tokens of each assistant message | Damage to the boss (square root per message) |
+| A subagent appears | A new Pokémon joins the field (each agent type is tied to a Pokémon) |
+| A subagent finishes | Charge attack: an extra 30% of all damage it dealt in that task |
+| Tool use (read, edit files, run commands) | The Pokémon's skills; every 6 tool calls the boss strikes once |
+| A tool error | That Pokémon gets hit back by the boss |
+
+## Install and run
+
+Needs [Node.js](https://nodejs.org) 22 or newer, and Claude Code running on the same machine.
 
 ```bash
 git clone https://github.com/nguyen1oc/poke-agent-arena.git
 cd poke-agent-arena
 ```
 
-| Hệ điều hành | Mở game |
+| OS | Start the game |
 |---|---|
 | Linux | `bash poke-arena.sh` |
-| Windows | Bấm đúp `poke-arena.bat` |
+| Windows | Double-click `poke-arena.bat` |
 
-Lần đầu cần mạng và mất vài phút, vì script tự cài thư viện rồi tải hình Pokémon. Đóng cửa sổ game hoặc bấm Ctrl+C để tắt.
+The first run needs internet and takes a few minutes, because the script installs the dependencies and then downloads the Pokémon images. Close the game window or press Ctrl+C to quit.
 
-Game chạy trong cửa sổ Electron. Nếu Electron không chạy được, script mở cửa sổ Chrome hoặc Edge riêng, kèm server nội bộ tự tắt theo cửa sổ.
+The game runs in an Electron window. If Electron cannot start, the script opens a separate Chrome or Edge window with a local server that shuts down together with the window.
 
-## Bắt đầu chơi
+## Getting started
 
-1. Lần đầu chỉ chọn **một** Pokémon cho agent chính (12 starter gen 1–4 hoặc Gastly), rồi bấm **Bắt đầu**. Từ lúc này prompt mới được tính; lịch sử cũ không cộng XP. Các agent khác chưa được gán trước.
-2. Khi một subagent **thật sự xuất hiện**, game xử lý theo loại agent của nó:
-   - Loại đã có Pokémon: dùng luôn, không hỏi.
-   - Loại chưa có và trên sân có tối đa 5 subagent (tính cả con mới): hiện hộp chọn nhỏ ở góc dưới bên phải, không chặn trận đấu. Có 13 dòng Pokémon kèm level của cặp (agent, Pokémon). Lựa chọn được nhớ. Nhiều loại cùng chờ thì xếp hàng, mỗi loại một câu hỏi.
-   - Trong lúc chờ, subagent đứng trên sân dưới dạng viên Poké Ball pixel: đòn đánh vẫn tính, XP được giữ lại và cộng đúng một lần vào cặp được chọn.
-   - Sau 30 giây không chọn, hoặc subagent xong việc trước, game tự chọn: ngẫu nhiên có trọng số theo level trong các dòng loại agent đó đã nuôi (level cao dễ trúng hơn); chưa nuôi dòng nào thì chọn ngẫu nhiên, ưu tiên dòng chưa ai dùng. Kết quả được giữ làm lựa chọn của loại đó.
-   - Từ subagent thứ 6 trở đi trên sân: không hỏi. Chọn ngẫu nhiên theo cùng quy tắc, chỉ cho riêng con đó, không tạo hay đổi lựa chọn của loại agent.
-   - Muốn đổi sau này: nút **Pokémon** ở góc trên (gồm cả các agent đã quét thấy trên máy). Hai ngưỡng 5 subagent và 30 giây nằm trong `PICK` của `src/shared/config.ts`.
-   - Khi chiếu lại phần việc lúc vắng mặt (xem mục dưới), subagent chưa có Pokémon hiện dưới dạng viên Poké Ball, XP được giữ, và game hỏi **một lần cho mỗi loại** sau khi chiếu xong (không tự chọn sau 30 giây).
+The game is available in English and Vietnamese. It starts in Vietnamese if your system language is Vietnamese and in English otherwise; the **VI | EN** button in the toolbar (and in the Pokémon picker) switches instantly without reloading, and your choice is remembered. Pokémon and skill names always stay in English. Launcher and server messages in the terminal follow your system language too (set `ARENA_LANG=en` or `ARENA_LANG=vi` to force one).
 
-### Khi game đang đóng
+1. On first launch pick **one** Pokémon for the main agent (the 12 gen 1-4 starters or Gastly), then press **Start**. From that moment on new prompts count; old history gives no XP. The other agents are not assigned in advance.
+2. When a subagent **actually appears**, the game handles it according to its agent type:
+   - Type already has a Pokémon: it is used right away, no question asked.
+   - No Pokémon yet and at most 5 subagents on the field (counting the new one): a small picker appears in the bottom-right corner without blocking the fight. It offers 13 Pokémon lines with the level of the (agent, Pokémon) pair. Your choice is remembered. Several waiting types queue up, one question per type.
+   - While waiting, the subagent stands on the field as a pixel Poké Ball: its hits still count, and its XP is held and added exactly once to the chosen pair.
+   - After 30 seconds without a choice, or if the subagent finishes first, the game picks for you: a level-weighted random choice among the lines that agent type has already raised (higher level is more likely); if none, random, preferring a line nobody uses. The result is kept as that type's choice.
+   - From the 6th subagent on the field: no question. A random choice by the same rule, for that one only, without creating or changing the agent type's choice.
+   - **No duplicate Pokémon for same-type subagents:** when several subagents of the same type are on the field at once (from one session or several), each one is a different Pokémon. The first uses the type's remembered choice; each further one automatically gets another line that nobody on the field uses (the main agent included), using the same level-weighted rule first and random otherwise, without a picker and without changing the remembered choice. Only when all 13 lines are in use can a line repeat. If several of the same type arrive while the picker is open there is still one question: the first gets your choice, the others get different lines, and each one's +5 XP goes to its own pair. A subagent keeps its Pokémon until it leaves, also after a restart or in the replay. Your explicit choice always wins, even if the main agent or another type already has that Pokémon.
+   - To change later: the **Pokémon** button at the top (it also lists agents found on this machine). The two thresholds (5 subagents, 30 seconds) are in `PICK` in `src/shared/config.ts`.
+   - During the replay of missed work (see below), a subagent without a Pokémon shows as a Poké Ball, its XP is held, and the game asks **once per type** after the replay (no 30-second auto-pick).
 
-Lần mở lại, phần việc Claude Code đã làm lúc bạn vắng mặt được **chiếu lại trên màn hình** thay vì cộng lặng lẽ:
+### While the game is closed
 
-- Mọi prompt, đòn đánh, subagent, boss bị hạ, lên cấp và tiến hóa chạy qua đúng luật của chế độ trực tiếp, theo thứ tự thời gian giữa các phiên. Máu, XP và boss bắt đầu từ giá trị đã lưu.
-- Khoảng lặng được nén lại. Thời lượng khoảng 10 đến 60 giây tùy khối lượng việc, tối đa 60 giây. Việc rất nhiều thì được gộp theo từng prompt hoặc từng agent, phần xa nhất tua nhanh không vẽ, nhưng luôn thấy boss bị hạ, tiến hóa và trạng thái boss cuối.
-- Khung **Trận đấu lúc bạn vắng mặt** có thanh tiến độ, nút x1, x2, x4 và **Bỏ qua** (áp dụng phần còn lại ngay, kết quả y hệt). Kết thúc có hộp tổng kết (prompt, token, sát thương, boss bị hạ, XP từng Pokémon, lên cấp, tiến hóa); bấm hoặc đợi 10 giây để đóng.
-- Trong lúc chiếu boss vẫn tấn công cho đẹp nhưng **không ai gục và không ai mất XP**; hết chiếu mọi Pokémon đầy máu. Đòn Charge vẫn được tính.
-- Việc mới xảy ra khi đang chiếu được xếp hàng chạy sau, đúng thứ tự. Mở nhiều cửa sổ hoặc tải lại trang không chiếu lần hai. Đóng game giữa chừng thì lần sau chiếu tiếp phần còn lại, không mất và không tính đôi.
-- Không chiếu khi chỉ lỡ vài việc, và không bao giờ chiếu lịch sử trước lúc bạn bấm **Bắt đầu** lần đầu. Tắt hẳn bằng `ARENA_REPLAY=0` (khi đó game cộng lặng lẽ). Các con số nằm trong `REPLAY` của `src/shared/config.ts`.
-- Nút **Chiếu lại** trong Demo chạy thử với dữ liệu giả.
+When you reopen the game, the work Claude Code did while you were away is **replayed on screen** instead of being added silently:
 
-Muốn xem thử trước thì bấm **Demo**; demo không ảnh hưởng XP thật.
+- Every prompt, hit, subagent, boss defeat, level-up and evolution runs through the same rules as live play, in time order across sessions. HP, XP and the boss start from the saved values.
+- Idle gaps are compressed. The replay lasts about 10 to 60 seconds depending on how much work there is, never more than 60 seconds. Very large amounts of work are merged per prompt or per agent, and the oldest part is fast-forwarded without drawing, but you always see boss defeats, evolutions and the final boss state.
+- The **Battle while you were away** banner has a progress bar, x1, x2 and x4 speed buttons and **Skip** (applies the rest immediately, with identical results). At the end a summary box shows prompts, tokens, damage, bosses defeated, XP per Pokémon, level-ups and evolutions; click it or wait 10 seconds to close it.
+- During the replay the boss still attacks for show, but **nobody faints and nobody loses XP**; when it ends every Pokémon is at full HP. Charge attacks still count.
+- New work that happens during the replay is queued and played afterwards in order. Opening several windows or reloading the page does not replay twice. If you close the game mid-replay, the next launch continues with what remains, with nothing lost and nothing counted twice.
+- Nothing is replayed when you only missed a few events, and history from before your first **Start** is never replayed. Turn it off with `ARENA_REPLAY=0` (the game then adds the work silently). The numbers are in `REPLAY` in `src/shared/config.ts`.
+- The **Replay** button in Demo runs it with fake data.
 
-**Điều khiển:** kéo chuột để xoay, lăn chuột để zoom, phím mũi tên để xoay và nghiêng camera.
+To try it first, press **Demo**; the demo never touches your real XP.
 
-### Âm thanh và nhạc
+**Controls:** drag to rotate, scroll to zoom, arrow keys to rotate and tilt the camera.
 
-Hiệu ứng luôn là âm 8-bit tự sinh bằng mã. Nhạc nền có ba chế độ (chiến đấu, boss elite, yên bình), mỗi chế độ chọn riêng trong bảng **Âm thanh** (nút trên thanh công cụ): **Mặc định**, **8-bit** (nhạc tự sinh, chạy offline) hoặc **Nhạc của bạn**. Bảng hiện tên bài đang phát.
+### Sound and music
 
-- **Mặc định:** ba bản nhạc CC0 từ OpenGameArt, tải một lần vào `public/music` khi chạy `./poke-arena.sh` hoặc `npm run music` (không nằm trong repo). Offline hoặc tải lỗi thì game tự dùng nhạc 8-bit. Gói tải về được kiểm tra SHA-256 và giới hạn dung lượng.
-- **Nhạc của bạn:** tạo thư mục `music/` cạnh file `package.json` và đặt vào đó các file `battle`, `elite`, `calm` với đuôi `.ogg`, `.mp3` hoặc `.wav` (ví dụ `music/battle.mp3`). Chỉ đúng ba tên này được đọc, tối đa 40 MB mỗi file, không có gì được tải đi đâu. Nhạc được cân về cùng mức to với nhạc mặc định và chuyển mờ dần giữa các chế độ.
-- Chỉ đặt vào `music/` nhạc bạn có quyền sử dụng (tự làm, được cấp phép, hoặc miễn phí bản quyền). Dự án không cung cấp và không dẫn tới nhạc ripped từ game.
-- Âm lượng nhạc, hiệu ứng và tắt tiếng (phím M) áp dụng cho cả ba nguồn.
+Sound effects are always generated 8-bit audio. Background music has three modes (battle, elite boss, calm); each can be set separately in the **Sound** panel (button in the toolbar): **Default**, **8-bit** (generated, works offline) or **Your music**. The panel shows the name of the track playing.
 
-## Luật chơi
+- **Default:** three CC0 tracks from OpenGameArt, downloaded once into `public/music` when you run `./poke-arena.sh` or `npm run music` (not stored in the repo). Offline or on a failed download the game falls back to 8-bit music. The download is checked with SHA-256 and a size limit.
+- **Your music:** create a `music/` folder next to `package.json` and put files named `battle`, `elite` and `calm` in it with the extension `.ogg`, `.mp3` or `.wav` (for example `music/battle.mp3`). Only these three names are read, up to 40 MB each, and nothing is uploaded anywhere. Tracks are levelled to the same loudness as the defaults and crossfade between modes.
+- Only put music in `music/` that you have the right to use (your own, licensed, or royalty-free). The project does not provide or link to music ripped from games.
+- Music volume, effects volume and mute (the M key) apply to all three sources.
 
-### Kỹ năng
+## Screenshots
 
-| | Agent chính | Subagent |
-|---|---|---|
-| Skill 1 | Dùng tool | Đọc, tìm kiếm |
-| Skill 2 | Gọi subagent | Sửa file, chạy lệnh |
-| Skill 3 | Kết thúc lượt | Xong việc, rồi rời sân |
+Taken in Demo mode with the English interface (fake data, your real XP is untouched). Sprites belong to the PMD SpriteCollab artists, see [Credits](#credits-and-copyright).
 
-### Sát thương
-
-```
-T_msg   = output + 0,25 × (input + cache_write)     # của MỘT message trả lời
-D_msg   = 100 × √(T_msg / 1000)                      # căn bậc hai theo từng message
-D_prompt = tổng D_msg của cả đội trong prompt đó
-```
-
-- Token đọc lại từ cache không tính, nếu không chat càng dài đánh càng đau.
-- Message cùng id lớn dần (streaming) chỉ cộng phần tăng `D_mới − D_cũ`, nên khởi động lại không tính đôi.
-- Mỗi level cộng 0,75% sát thương, tối đa 60%.
-- **Đòn liên tục:** mỗi message đánh ngay 40% bằng kỹ năng (kèm số token), 60% còn lại là các đòn thường nhỏ do cùng con đó tung, cứ 1,75 giây một đòn (2 đến 6 đòn tùy lượng). Message mới đến khi chưa tung hết thì dồn lại và tung nhanh hơn. Hết lượt, subagent xong việc hoặc rời sân thì phần còn lại gộp vào đòn kết. Tổng sát thương mỗi message không đổi; số hiển thị chỉ ghi tổng token ở đòn kỹ năng, đòn thường cộng dồn "x4".
-- **Charge:** subagent làm xong thì đánh thêm 30% tổng sát thương nó đã gây trong task (cộng với phần đòn thường chưa tung).
-- Phần sát thương dư khi hạ boss chuyển sang boss kế (tối đa hạ 3 boss một đòn, dư nữa bỏ).
-
-### XP và tiến hóa
-
-| Sự kiện | XP |
+| | |
 |---|---|
-| Bạn gõ một prompt | Agent chính +1, mỗi loại subagent +0,2 |
-| Gọi một subagent | Loại đó +5 |
+| ![A boss fight with six Pokémon: the main agent and five subagents attack Articuno](docs/images/battle-team.png) | ![The Pokémon picker for each agent type, with the evolution line and skills](docs/images/picker.png) |
+| Six agents fighting one boss. | Choosing a Pokémon for each agent type. |
+| ![The elite boss Mewtwo with a large HP bar and an ELITE tag](docs/images/elite-boss.png) | ![The summary box for the battle while you were away: prompts, tokens, damage, bosses defeated, XP per Pokémon](docs/images/replay-summary.png) |
+| An elite boss hits the whole team. | Summary of the work done while you were away. |
 
-- XP cần cho level L là `L³ / 40`, làm tròn lên. Tối đa **Lv80**.
-- Tiến hóa ở **Lv16** và **Lv36**.
-- Mỗi cặp agent và Pokémon có XP riêng: đổi con thì bắt đầu từ Lv1, đổi lại thì vẫn còn XP cũ.
+## How it works (rules)
+
+### Skills
+
+| | Main agent | Subagent |
+|---|---|---|
+| Skill 1 | Use a tool | Read, search |
+| Skill 2 | Call a subagent | Edit files, run commands |
+| Skill 3 | End the turn | Finish the task, then leave the field |
+
+### Damage
+
+```
+T_msg    = output + 0.25 × (input + cache_write)     # of ONE assistant message
+D_msg    = 100 × √(T_msg / 1000)                      # square root per message
+D_prompt = sum of D_msg of the whole team in that prompt
+```
+
+- Tokens re-read from cache do not count, otherwise longer chats would hit harder.
+- A message with the same id that grows (streaming) only adds the increase `D_new − D_old`, so restarting never counts twice.
+- Each level adds 0.75% damage, up to 60%.
+- **Continuous hits:** each message immediately lands 40% as a skill hit (showing its tokens); the other 60% is small basic hits from the same Pokémon, one every 1.75 seconds (2 to 6 hits depending on size). A new message that arrives before the previous one is finished queues up and is fired faster. When the turn ends, the subagent finishes or leaves the field, the remainder is merged into the final hit. The total damage per message never changes; the number shown only lists tokens on the skill hit, and basic hits stack as "x4".
+- **Charge:** when a subagent finishes, it deals an extra 30% of the total damage it dealt in the task (plus its unfired basic hits).
+- Overkill damage carries over to the next boss (at most 3 bosses in one hit, the rest is dropped).
+
+### XP and evolution
+
+| Event | XP |
+|---|---|
+| You type a prompt | Main agent +1, each subagent type +0.2 |
+| You call a subagent | That type +5 |
+
+- XP needed for level L is `L³ / 40`, rounded up. Maximum level is **80**.
+- Evolution at **Lv16** and **Lv36**.
+- Each agent-and-Pokémon pair has its own XP: switching Pokémon starts at Lv1, and switching back restores the old XP.
 
 ### Boss
 
-20 Pokémon huyền thoại, từ Articuno đến Arceus, rồi lặp lại vô hạn. Máu boss `n` = `M × min(50, 20 × 1,03^(n−1)) × (2 nếu n chia hết cho 5)`, trong đó M là trung vị `D_prompt` của 50 prompt gần nhất (cùng công thức mới). Máu không lấy từ chỉ số Pokémon. Boss 1 khoảng 20 × M.
+20 legendary Pokémon, from Articuno to Arceus, then looping forever. Boss `n` HP = `M × min(50, 20 × 1.03^(n−1)) × (2 if n is divisible by 5)`, where M is the median `D_prompt` of the last 50 prompts (same new formula). HP does not come from Pokémon base stats. Boss 1 is about 20 × M.
 
-- Cứ 6 lần dùng tool, boss đánh một đòn, ưu tiên con gây nhiều sát thương nhất. Bạn nghỉ thì boss cũng nghỉ.
-- Tool lỗi thì con đó bị phản đòn ngay.
-- Boss lớn đánh cả đội.
-- Giáp vỡ sau `ceil(1,5 × hệ số máu)` prompt trên cùng boss (boss 1: 30; boss lớn tính cả hệ số 2). Từ đó boss nhận gấp đôi sát thương. Thanh giáp gộp nhóm khi cần để luôn vừa khung và ghi `n/giới hạn`.
-- Boss đã chết thì không bị đánh thêm và không đánh trả nữa, kể cả đòn đang bay. Sự kiện của boss kế phải đợi nó xuất hiện rồi mới diễn, nhiều quá thì nén lại; cảnh chết tối đa khoảng 1,5 giây để bắt đầu và 3 giây để boss kế đứng vững.
+- Every 6 tool uses the boss strikes once, preferring the Pokémon that dealt the most damage. If you rest, the boss rests too.
+- A failed tool makes that Pokémon take a counter-hit immediately.
+- Big bosses hit the whole team.
+- **The boss faces the main agent's Pokémon.** While the main agent is down it turns to the densest group of living Pokémon, and turns back when the main agent gets up (if nobody is alive it keeps its last direction). It uses the sprite's 8 directions, worked out on screen so it stays correct when you rotate the camera, turns smoothly with some hysteresis (no flicker between two directions) and never turns in the middle of an attack. Attacks still fly to their real target; Pokémon always face the boss.
+- Armor breaks after `ceil(1.5 × HP factor)` prompts on the same boss (boss 1: 30; big bosses include the factor 2). From then on the boss takes double damage. The armor bar groups segments when needed to always fit and shows `n/limit`.
+- A dead boss takes no more damage and does not hit back, even attacks already in flight. Events of the next boss wait until it appears, and are compressed if there are too many; the death scene takes at most about 1.5 seconds to start and 3 seconds for the next boss to stand.
 
-### Máu, gục và hồi sinh
+### HP, fainting and reviving
 
-- Hồi 10% mỗi prompt, 30% khi hạ boss.
-- **Gục:** cặp Pokémon đó mất 3 XP, nhưng không bao giờ xuống dưới mốc đầu level hiện tại (không mất level hay tiến hóa). Con gục nằm 5 giây (đồng hồ server) rồi tự đứng dậy với 50% máu, bất tử 2 giây, và nhả sát thương đã cất thành một đòn. Số `-3 XP` (mất thực tế, ẩn nếu 0) và đếm ngược 5-4-3-2-1 hiện trên đầu.
-- Trong lúc nằm, con đó không làm gì: không kỹ năng, không đòn thường, không đạn, không hiệu ứng. Đòn token vẫn tính nhưng chỉ giảm nửa và dồn vào kho; đòn thường chưa tung cũng vào kho. Agent thật vẫn làm việc bình thường.
-- Subagent xong việc khi đang nằm thì tung đòn cuối (kho + Charge) rồi rời sân; nếu xong trước khi gục thì kho gộp vào đòn kết.
-- Cả đội gục thì boss hồi 15% máu (một lần), boss không đánh và bộ đếm đòn đứng yên; tất cả đứng dậy cùng lúc sau 5 giây. Mỗi con chỉ mất XP một lần lúc gục của nó.
-- Khởi động lại khi main đang nằm: nằm tiếp đúng thời gian còn lại, XP không bị trừ lại. Khi chiếu lại phần việc lúc vắng mặt thì không ai gục.
+- Heal 10% per prompt, 30% when a boss is defeated.
+- **Fainting:** that Pokémon pair loses 3 XP, but never drops below the start of its current level (no level or evolution is lost). The fainted Pokémon lies down for 5 seconds (server clock), then gets up with 50% HP, is invulnerable for 2 seconds, and releases its stored damage as one hit. A `-3 XP` number (the actual loss, hidden when 0) and a 5-4-3-2-1 countdown appear above it.
+- While down, it does nothing: no skills, no basic hits, no projectiles, no effects. Token hits still count but are halved and go into storage; unfired basic hits also go into storage. The real agent keeps working normally.
+- A subagent that finishes while down fires its last hit (storage + Charge) and leaves; if it finishes before fainting, its storage merges into the final hit.
+- If the whole team faints, the boss heals 15% (once), does not attack and its hit counter stands still; everyone gets up together after 5 seconds. Each Pokémon loses XP only once, when it faints.
+- Restarting while the main agent is down: it keeps lying for the remaining time and XP is not deducted again. During the replay of missed work, nobody faints.
 
-## Tùy chỉnh
+## Privacy
 
-Pokémon, kỹ năng, boss, màu sắc và mọi con số nằm trong [`src/shared/config.ts`](src/shared/config.ts). Sửa xong mở lại game.
+The game reads Claude Code's history on your machine and never modifies the `.claude` folder. The interface only receives IDs, agent types, tool types, token counts and times, never prompt text, commands or files. No data leaves your machine.
 
-| Biến môi trường | Mặc định | Ý nghĩa |
+## Customise
+
+Pokémon, skills, bosses, colours and every number live in [`src/shared/config.ts`](src/shared/config.ts). Edit it and reopen the game.
+
+| Environment variable | Default | Meaning |
 |---|---|---|
-| `ARENA_CLAUDE_DIR` | `CLAUDE_CONFIG_DIR` nếu có, không thì `~/.claude` | Thư mục dữ liệu Claude Code |
-| `ARENA_STATE_FILE` | `data/state.json` | File lưu tiến độ |
+| `ARENA_CLAUDE_DIR` | `CLAUDE_CONFIG_DIR` if set, otherwise `~/.claude` | Claude Code data folder |
+| `ARENA_STATE_FILE` | `data/state.json` | Progress file |
 
-Nếu Claude Code chạy trong WSL còn game chạy trên Windows, tạo `arena.config.json` ở thư mục game:
+If Claude Code runs in WSL while the game runs on Windows, create `arena.config.json` in the game folder:
 
 ```json
-{ "claudeDir": "\\\\wsl$\\Ubuntu\\home\\TEN_BAN\\.claude" }
+{ "claudeDir": "\\\\wsl$\\Ubuntu\\home\\YOUR_NAME\\.claude" }
 ```
 
-**Chơi lại từ Lv1:** tắt game rồi xóa `data/state.json`. Tiến độ riêng cho từng máy: không chép `data/state.json` sang máy khác (đường dẫn transcript khác nhau nên sẽ bị đếm lại).
+**Start over from Lv1:** quit the game and delete `data/state.json`. Progress is per machine: do not copy `data/state.json` to another machine (transcript paths differ, so everything would be counted again).
+
+## For developers
+
+```bash
+npm ci               # exact versions from package-lock.json (or npm install)
+npm test             # tests
+npm run typecheck    # type check
+npm run assets       # download the Pokémon images
+npm run dev          # run the web build; prints a URL with a one-time code, open exactly that URL
+npm run credits      # rebuild CREDITS.md from the existing credits.txt (no image download)
+```
+
+The web build (`npm run dev`, the fallback window) protects its data and command channels with a random per-run token: the printed URL carries `?k=<one-time code>`, the server exchanges it for an HttpOnly + SameSite=Strict session cookie and redirects to the main page. Without the cookie the WebSocket, `/api/cmd` and `/user-music` are refused; cross-site requests are refused too. Demo mode (`?demo=1`) needs no server. Sprites are downloaded from a pinned SpriteCollab commit (`scripts/spritecollab.mjs`).
+
+| Folder | Contents |
+|---|---|
+| `src/shared` | Game rules and configuration |
+| `src/client` | 3D scene and interface |
+| `server` | Reads Claude Code history, saves progress |
+| `electron` | The app window |
+| `scripts` | Launching the game, downloading images |
+| `tests` | Tests |
+
+The game relies on Claude Code's internal history format, so a Claude Code update may break the data reading.
 
 ## Changelog
 
+### 2026-12-11 (second update)
+- **English and Vietnamese:** a **VI | EN** button in the toolbar and in the Pokémon picker; it switches instantly, is remembered, and defaults to your system language. Every visible text, number and date format, the window title, the `lang` attribute, server notices (sent as codes, not sentences), the launcher and the terminal messages follow the language. A test checks that both dictionaries match and that no Vietnamese text is left in the interface code.
+- New logo (a prompt chevron as a sword hilt striking a horned boss) used in the READMEs, the social preview, the favicon and the app icon.
+- The boss now faces the main agent's Pokémon (or the densest living group while the main agent is down), turning smoothly and never mid-attack.
+- Subagents of the same type on the field at the same time are always different Pokémon; the remembered choice is not changed.
+- New screenshots and GIF in English.
+
 ### 2026-12-11
-- Mở game sau khi vắng mặt: phần việc đã làm được chiếu lại thành một trận đấu ngắn (tối đa 60 giây) có thanh tiến độ, x1/x2/x4 và nút Bỏ qua.
-- Hộp tổng kết cuối trận: prompt, token, sát thương, boss bị hạ, XP từng Pokémon, lên cấp, tiến hóa.
-- Đang chiếu lại thì không ai gục hay mất XP; subagent chưa có Pokémon được hỏi một lần cho mỗi loại sau khi chiếu xong.
-- Đóng game giữa lúc chiếu thì lần sau chiếu tiếp đúng chỗ dừng, không mất và không đếm đôi.
-- Nút Chiếu lại trong Demo để xem thử.
-- Bảo mật chặt hơn: chỉ cửa sổ do game mở mới điều khiển được, file lưu quyền riêng tư hơn, danh sách ghi công có tên đầy đủ.
+- After you were away, the work done is replayed as a short battle (60 seconds at most) with a progress bar, x1/x2/x4 and a Skip button.
+- A summary box at the end: prompts, tokens, damage, bosses defeated, XP per Pokémon, level-ups, evolutions.
+- Nobody faints or loses XP during the replay; subagents without a Pokémon are asked once per type after it ends.
+- Closing the game mid-replay resumes exactly where it stopped, with nothing lost or counted twice.
+- A Replay button in Demo to try it.
+- Rapid hits no longer hide the boss; banners no longer pile up over the summary box.
+- Bilingual README with screenshots, a GIF and a logo.
+- Tighter security: only the window the game opens can control it, saved files are more private, and the credits list full names.
 
 ### 2026-12-10
-- Bảng chọn Đồ họa và Phiên mở dạng hộp chọn kiểu pixel thay cho danh sách của trình duyệt.
-- Thanh máu mới trên đầu từng Pokémon: tên, level, hệ, thanh máu ba tông màu, trạng thái ngủ và bất tử.
-- Nút Demo gọn hơn, viền mỏng hơn, chỉ còn một nút điều khiển.
-- Boss có máu và giáp theo số prompt; mất kết nối hoặc cắt giữa chừng không làm mất tiến độ.
-- Nhạc nền và hiệu ứng âm thanh pixel, chỉnh âm lượng từng phần.
-- Bố cục tự co giãn theo cỡ cửa sổ, nhật ký dễ đọc hơn, thanh máu boss thu dần mượt.
+- The Graphics and Session pickers open as pixel-style popups instead of the browser's list.
+- New HP plates above each Pokémon: name, level, type, a three-tone HP bar, sleeping and invulnerable states.
+- A tidier Demo button with thinner borders and a single control.
+- Boss HP and armor follow your prompt count; losing the connection or being cut off midway no longer loses progress.
+- Background music and pixel sound effects, with separate volume controls.
+- The layout adapts to the window size, the log is easier to read, and the boss HP bar shrinks smoothly.
 
-## Quyền riêng tư
+## Credits and copyright
 
-Game đọc lịch sử Claude Code trên máy và không sửa thư mục `.claude`. Giao diện chỉ nhận mã định danh, loại agent, loại tool, số token và thời gian, không nhận nội dung prompt, lệnh hay file. Dữ liệu không rời khỏi máy.
-
-## Dành cho người phát triển
-
-```bash
-npm ci               # đúng phiên bản trong package-lock.json (hoặc npm install)
-npm test             # kiểm thử
-npm run typecheck    # kiểm tra kiểu
-npm run assets       # tải hình Pokémon
-npm run dev          # chạy bản web; in ra một URL kèm mã dùng một lần, hãy mở đúng URL đó
-npm run credits      # dựng lại CREDITS.md từ credits.txt có sẵn (không tải lại hình)
-```
-
-Bản web (`npm run dev`, cửa sổ dự phòng) bảo vệ kênh dữ liệu và lệnh bằng token ngẫu nhiên mỗi lần chạy: URL in ra có `?k=<mã dùng một lần>`, server đổi nó lấy cookie phiên HttpOnly + SameSite=Strict rồi chuyển về trang chính. Không có cookie thì WebSocket, `/api/cmd` và `/user-music` bị từ chối; yêu cầu cross-site cũng bị từ chối. Chế độ demo (`?demo=1`) không cần server. Sprite được tải từ một commit SpriteCollab đã ghim (`scripts/spritecollab.mjs`).
-
-| Thư mục | Nội dung |
-|---|---|
-| `src/shared` | Luật chơi và cấu hình |
-| `src/client` | Cảnh 3D và giao diện |
-| `server` | Đọc lịch sử Claude Code, lưu tiến độ |
-| `electron` | Cửa sổ ứng dụng |
-| `scripts` | Mở game, tải hình |
-| `tests` | Kiểm thử |
-
-Game dựa vào định dạng lịch sử nội bộ của Claude Code, nên một bản cập nhật Claude Code có thể làm hỏng phần đọc dữ liệu.
-
-## Ghi công và bản quyền
-
-- Sprite và chân dung: [PMD SpriteCollab](https://github.com/PMDCollab/SpriteCollab), CC BY-NC 4.0, chỉ dùng phi thương mại. Tác giả: [`CREDITS.md`](CREDITS.md). Hình không nằm trong repo.
-- Nhạc mặc định (CC0, OpenGameArt): chi tiết ở [`CREDITS.md`](CREDITS.md). Không nằm trong repo.
-- Chỉ số Pokémon: [PokeAPI](https://pokeapi.co).
+- **Non-commercial.** This is a fan project: not for sale and not for commercial use, including the GIF, screenshots and logo in this repository.
+- Sprites and portraits: [PMD SpriteCollab](https://github.com/PMDCollab/SpriteCollab), CC BY-NC 4.0, non-commercial use only. Artists: [`CREDITS.md`](CREDITS.md). The original sprite files are not in the repo; the GIF and screenshots in `docs/images/` do show these sprites and fall under the same CC BY-NC 4.0 terms.
+- Default music (CC0, OpenGameArt): details in [`CREDITS.md`](CREDITS.md). Not stored in the repo.
+- Pokémon stats: [PokeAPI](https://pokeapi.co).
 - Font: [VT323](https://fonts.google.com/specimen/VT323).
+- Logo in `docs/logo/`: drawn from scratch on a pixel grid for this project, with no Pokémon artwork, Poké Ball or Claude/Anthropic logo.
 
-Pokémon thuộc Nintendo, Game Freak và The Pokémon Company. Dự án không liên kết với các công ty này.
+Pokémon belongs to Nintendo, Game Freak and The Pokémon Company. This project is not affiliated with these companies.
