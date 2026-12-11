@@ -42,6 +42,7 @@ function demoTransport(d: Demo): Transport {
       if (c.c === 'assign') d.fire2(d.game.setAssign(c.agent, c.line));
       if (c.c === 'choose') { const had = d.game.hasPending(c.agent); if (had) d.fire2(d.game.setAssign(c.agent, c.line)); return { ...info(), ok: had }; }
       if (c.c === 'start') d.game.begin(Date.now());
+      if (c.c === 'replay') d.replayCmd(c);
       return info();
     },
   };
@@ -68,6 +69,7 @@ if (isDemo) {
     else if (k === 'charge') demo!.charge();
     else if (k === 'wipe') demo!.wipe();
     else if (k === 'next') demo!.killBoss();
+    else if (k === 'replay') demo!.replay();
     else if (k[0] === 'n') audio.hold(() => demo!.setCount(Number(k.slice(1))));
   };
 } else {
@@ -82,6 +84,8 @@ const picker = new Picker(transport, (k) => world.xp.get(k), () => Number(getCom
 summon = new SummonPicker(transport, (k) => world.xp.get(k));
 if (demo) summon.handle([demo.snapshot()]);
 hud.onPick = () => void picker.open();
+hud.onReplay = (c) => void transport.cmd(c);
+world.onReplayAsk = (agents) => { void agents; void picker.open(); }; // hỏi một lần cho mỗi loại (đã có Pokémon thì không nằm trong danh sách)
 world.onMeta = (kind) => {
   if (kind === 'snapshot' && !world.started && !isDemo) void picker.open(); // lần đầu: chọn Pokémon rồi bấm "Bắt đầu"
   else void picker.refresh();

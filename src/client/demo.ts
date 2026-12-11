@@ -2,6 +2,7 @@
 // Không đọc/ghi file, không đụng XP đã lưu.
 import { XP } from '../shared/config';
 import { creatureId, Game } from '../shared/game';
+import { ReplayEngine, type ReplayItem } from '../shared/replay';
 import type { Activity, GameEvent, ToolCat } from '../shared/types';
 
 const SESSION = 'demo0001-aaaa';
@@ -99,9 +100,25 @@ export class Demo {
   gotoBoss(n: number) { const g = this.game as any; g.spawn(n); this.out([g.snapshot()]); }
   killBoss() { if (this.game.boss) this.game.boss.hp = Math.min(this.game.boss.hp, 30); this.hit(null, 'edit', 4000); }
 
+  private rp: ReplayEngine | null = null;
+  /** "Chiếu lại" với dữ liệu giả: ~150 mục (prompt, đòn, nhiều boss) chạy qua đúng ReplayEngine của server. */
+  replay() {
+    if (this.rp) return;
+    const t0 = Date.now() - 3 * 3600_000, items: ReplayItem[] = []; let ts = t0;
+    for (let i = 0; i < 150; i++) {
+      ts += 20_000 + Math.random() * 40_000; const at = ts;
+      if (i % 10 === 0) items.push({ ts: at, weight: 1, apply: (e) => this.game.ingest({ session: SESSION, ts: at, k: 'prompt' } as Activity, e) });
+      else items.push({ ts: at, weight: 1, apply: (e) => this.game.ingest({ session: SESSION, ts: at, k: 'usage', agent: null, input: 0, output: 6000 + Math.random() * 20000, cacheCreate: 0, cacheRead: 0 } as Activity, e) });
+    }
+    let i = 0; this.paused = true;
+    this.rp = new ReplayEngine({ game: this.game, source: { next: () => items[i++] ?? null }, from: t0, to: ts, work: items.length, send: (e) => this.out(e),
+      onDone: () => { this.rp = null; this.paused = false; } });
+  }
+  replayCmd(c: { op: 'skip' } | { op: 'speed'; v: number }) { if (!this.rp) return; if (c.op === 'skip') this.rp.skip(); else this.rp.setSpeed(c.v); }
   start() { if (this.timer) return; this.timer = setInterval(() => this.tick(0.1), 100); }
   pause(p: boolean) { this.paused = p; }
   private tick(dt: number) {
+    if (this.rp) { this.rp.tick(Date.now()); return; }
     this.fire2(this.game.tick()); // hết hạn chọn -> tự chọn (kể cả khi tắt kịch bản tự động)
     if (this.paused || !this.auto || document.hidden) return;
     this.t += dt;

@@ -37,7 +37,8 @@ export class BossActor {
   }
   get alive() { return this.state === 'idle' || this.state === 'spawn'; }
   play(anim: string, dur: number) { this.lockAnim = anim; this.lock = dur; this.actor.play(anim, false); this.actor.t = 0; }
-  hit(strength = 1) { this.flash = 1; this.shake = Math.min(1.5, 0.5 + strength * 0.5); if (this.lock <= 0.12) this.play('Hurt', 0.35); }
+  hit(strength = 1) { if (this.flash < 0.3) this.flash = 0.8; // không nạp lại khi đang loé: đòn dồn dập không giữ boss trắng liên tục
+     this.shake = Math.min(1.5, 0.5 + strength * 0.5); if (this.lock <= 0.12) this.play('Hurt', 0.35); }
   hitTime(anim: string) { return this.actor.hitTime(anim); }
   die(cb: () => void) { if (this.state === 'dead') return; this.state = 'dead'; this.st = 0; this.onDeathDone = cb; this.play('Hurt', 5); }
   center(out: THREE.Vector3) { return out.set(this.group.position.x, this.height * 0.55, this.group.position.z); }
@@ -66,7 +67,7 @@ export class BossActor {
       a.setTint(Math.floor(this.st * 12) % 2 ? 0xffffff : 0xff5050, this.st < 0.7 ? 0.7 : 0.3);
       if (this.st > 2.0) { this.state = 'gone'; this.group.visible = false; const cb = this.onDeathDone; this.onDeathDone = null; cb?.(); }
     }
-    if (this.state !== 'dead') a.setTint(0xffffff, this.flash > 0 ? Math.min(0.85, this.flash) : 0);
+    if (this.state !== 'dead') a.setTint(0xffffff, this.flash > 0 ? Math.min(0.55, this.flash) : 0);
     a.setDissolve(dissolve);
     const sx = this.shake > 0.05 ? (Math.floor(this.t * 40) % 2 ? 1 : -1) * Math.round(this.shake * 2) * PX : 0;
     // Idle ít khung: nhún pixel theo bước (không đứng yên), pha riêng

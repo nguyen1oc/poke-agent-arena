@@ -11,7 +11,7 @@ import { Hud, type CardData } from './hud';
 import { esc } from './esc';
 import { typeIconURL, unitFor } from './pxui';
 import { HpBarView } from './hpbar';
-import { DEATH, DRIP } from '../shared/config';
+import { DEATH, DRIP, REPLAY } from '../shared/config';
 import { PX, SpriteActor, SpriteLib } from './sprites';
 import { Vfx } from './vfx';
 import { sfxForElement, type AudioEngine, type SfxId } from './audio';
@@ -39,7 +39,7 @@ interface Creature {
   stage: number; appear: number; leaving: number; resting: boolean;
   lastActive: number; hurt: number; stun: number; cast: number; castAnim: string; dashT: number; dashDur: number; dashDist: number;
   evo: { t: number; from: number; to: number } | null;
-  casts: CastRec[]; tokens: number; mana: number; lvFlash: number; downUntil: number; combo: { n: number; at: number };
+  casts: CastRec[]; tokens: number; mana: number; lvFlash: number; downUntil: number; combo: { n: number; at: number }; skillAt: number;
   plate: HTMLElement; headY: number; hitAt: number; healFlash: number; pl: Record<string, string>; hp: HpBarView; plateW: number; hpSnap: boolean; invuln: number;
   pending: boolean; agent: string; ball: THREE.Mesh; phase: number; hopT: number; nextHop: number; zNext: number; wobbleT: number; nextWobble: number;
   frac: number; fainted: boolean; bar: THREE.Group; barFg: THREE.Mesh; barBg: THREE.Mesh; barIn: THREE.Mesh; barTick: THREE.Mesh; leavePending: boolean; reviveFx: number;
@@ -69,7 +69,9 @@ export class World {
   private filter = '';
   private sessions = new Set<string>();
   audio: AudioEngine | null = null; private lastEvt = 0; private modeT = 0; private sessT = 0;
-  private sfx(id: SfxId) { this.audio?.sfxPlay(id); }
+  /** Đang chiếu lại phần việc lúc vắng mặt: rút ngắn cảnh boss chết, giảm số âm thanh. */
+  replaying = false; private askAfter: string[] | null = null; private sfxAt = 0; onReplayAsk: (agents: string[]) => void = () => {};
+  private sfx(id: SfxId) { if (this.replaying) { const t = performance.now(); if (t - this.sfxAt < 1000 / REPLAY.sfxPerSec && id !== 'bossDefeat' && id !== 'levelup') return; this.sfxAt = t; } this.audio?.sfxPlay(id); }
   private floaters: HTMLElement; private plates: HTMLElement; private mouse = { x: -999, y: -999 };
   private later: { at: number; fn: () => void; tag?: string }[] = [];
   private time = 0;
@@ -205,7 +207,7 @@ export class World {
     HpBarView.tickAll(); this.updatePlates(dt);
     this.sessT -= dt; if (this.sessT <= 0) { this.sessT = 1; this.pushSessions(); } // chấm hoạt động / số sinh vật cập nhật trực tiếp
     this.modeT -= dt; if (this.modeT <= 0 && this.audio) { this.modeT = 0.5; this.audio.setMode(this.bossState?.elite ? 'elite' : this.time - this.lastEvt > 25 ? 'calm' : 'battle'); }
-    this.vfx.update(dt);
+    this.vfx.update(dt); this.post.amt = 0.55 * Math.max(0.25, Math.min(1, 1.15 - this.vfx.density / 500)); // nhiều hạt chồng nhau: giảm bloom để không cháy trắng
     if (render) { this.post.render(this.scene, this.camera); this.perf(dt); }
     this.hudT += dt; if (this.hudT > 0.2) { this.hudT = 0; this.refreshCards(); }
   }
@@ -252,7 +254,7 @@ export class World {
       ...info, group, actor, shadow, ring, slot: -1, ord: 1, home: new THREE.Vector3(), offset: new THREE.Vector3(), facing: new THREE.Vector3(0, 0, -1),
       plate: undefined as unknown as HTMLElement, headY: 4, hitAt: -99, healFlash: 0, pl: {}, hp: undefined as unknown as HpBarView, plateW: 40, hpSnap: false, invuln: 0,
       pending, agent: info.agent ?? '', ball, phase: Math.random() * 10, hopT: -1, nextHop: this.time + 1.5 + Math.random() * 6, zNext: this.time + 2 + Math.random() * 3, wobbleT: -1, nextWobble: this.time + 1 + Math.random() * 2,
-      downUntil: 0, combo: { n: 0, at: -99 },
+      downUntil: 0, combo: { n: 0, at: -99 }, skillAt: -9,
       stage, appear: 0, leaving: 0, resting: false, lastActive: this.time, hurt: 0, stun: 0, cast: 0, castAnim: 'Shoot', dashT: -1, dashDur: 0, dashDist: 0, evo: null,
       casts: [], tokens: 0, mana: 0, lvFlash: 0, frac: 1, fainted: false, bar, barFg, barBg, barIn, barTick, leavePending: false, reviveFx: 0,
     };
@@ -497,7 +499,7 @@ export class World {
     c.actor.play(c.castAnim, false); c.cast = 0.9; c.actor.t = 0;
     if (rec?.dmg?.kind !== 'drip') this.sfx(tier === 3 ? 'charge' : sfxForElement(sk.el));
     c.lastActive = this.time; c.resting = false;
-    if (rec?.dmg?.kind !== 'drip') this.floater(c.group.position.clone().setY(3.4 * FIELD.stageScale[stage]), sk.name, 'skill', ELEMENT_COLORS[sk.el]);
+    if (rec?.dmg?.kind !== 'drip' && (!this.replaying || this.time - c.skillAt > 0.8)) { c.skillAt = this.time; this.floater(c.group.position.clone().setY(3.4 * FIELD.stageScale[stage]), sk.name, 'skill', ELEMENT_COLORS[sk.el]); }
     this.hud.flashCard(c.id);
     const hitT = c.actor.hitTime(c.castAnim);
     const ep = this.epoch;
@@ -517,6 +519,19 @@ export class World {
     }
   }
 
+  /** Số sát thương trên boss: các đòn liền nhau (< 0.5 s) gộp thành MỘT số cộng dồn kèm xN, thay vì chồng nhiều số lên nhau. */
+  private bf: { el: HTMLElement; sum: number; n: number; at: number; kind: string; color: string; sub: string } | null = null;
+  private bossFloat(p: THREE.Vector3, amt: number, color: THREE.Color, kind: string, sub = '') {
+    const f = this.bf; const now = this.time;
+    if (f && f.el.isConnected && now - f.at < 0.5) {
+      f.sum += amt; f.n++; f.at = now;
+      f.el.innerHTML = `-${f.sum.toLocaleString('vi-VN')} <small>x${f.n}</small>`;
+      f.el.style.animation = 'none'; void f.el.offsetWidth; f.el.style.animation = ''; return;
+    }
+    this.floater(p, `-${amt.toLocaleString('vi-VN')}${sub ? `<small>${sub}</small>` : ''}`, 'dmg', '#' + color.getHexString());
+    const el = this.floaters.lastElementChild as HTMLElement | null;
+    this.bf = el ? { el, sum: amt, n: 1, at: now, kind, color: '#' + color.getHexString(), sub } : null;
+  }
   private applyDamage(c: Creature, d: Extract<GameEvent, { t: 'damage' }>, color: THREE.Color) {
     if (this.bossState && d.n === this.bossState.n) { this.bossState = { ...this.bossState, hp: d.hpAfter }; if (!this.dying) { this.shown = this.bossState; this.hud.setBoss(this.bossState); } }
     const p = this.boss.center(new THREE.Vector3()); p.y += this.boss.height * 0.45; p.x += (Math.random() - 0.5) * 2;
@@ -524,13 +539,14 @@ export class World {
     c.tokens += d.tokens; c.mana = Math.min(1, c.mana + d.cacheRead / 150000);
     if (d.kind === 'drip') { // đòn thường: số nhỏ, cộng dồn "xN" khi liền nhau; không ghi nhật ký
       c.combo = this.time - c.combo.at < DRIP.comboWindowMs / 1000 ? { n: c.combo.n + 1, at: this.time } : { n: 1, at: this.time };
-      this.floater(p, `-${amt.toLocaleString('vi-VN')}${c.combo.n > 1 ? ` <small>x${c.combo.n}</small>` : ''}`, 'dmg', '#' + color.getHexString());
+      this.bossFloat(p, amt, color, 'drip');
       return;
     }
     c.combo = { n: 0, at: -99 };
     const label = d.kind === 'charge' ? 'CHARGE! ' : d.kind === 'laststand' ? 'ĐÒN CUỐI! ' : d.kind === 'release' ? 'NHẢ SÁT THƯƠNG! ' : d.crit ? 'CRIT! ' : '';
     const sub = d.tokens > 0 ? `${d.tokens.toLocaleString('vi-VN')} token` : d.kind === 'charge' ? 'đòn kết của cả task' : d.kind === 'hit' ? 'đòn kết' : 'sát thương cất lại';
-    this.floater(p, `${label}-${amt.toLocaleString('vi-VN')}<small>${sub}</small>`, d.crit || d.kind !== 'hit' ? 'dmg crit' : 'dmg', '#' + color.getHexString());
+    if (d.kind === 'hit' && !d.crit && d.tokens > 0) this.bossFloat(p, amt, color, 'hit', sub); // đòn token thường: gộp khi dồn dập
+    else this.floater(p, `${label}-${amt.toLocaleString('vi-VN')}<small>${sub}</small>`, d.crit || d.kind !== 'hit' ? 'dmg crit' : 'dmg', '#' + color.getHexString());
     if (d.kind === 'hit' && d.tokens === 0) return; // đòn kết / phần dư sang boss kế: không thêm dòng nhật ký (mỗi message một dòng)
     const sk = entryOf(c.key);
     const kindTxt = d.kind === 'charge' ? ' · CHARGE' : d.kind === 'laststand' ? ' · đòn cuối' : d.kind === 'release' ? ' · nhả sát thương cất' : '';
@@ -546,12 +562,15 @@ export class World {
   }
   private checkBossDeath() {
     const wall = performance.now() / 1000; // giới hạn theo đồng hồ thật (khung hình chậm cũng không kéo dài cảnh chết)
-    if (this.dying) { if (wall - this.dyingAt > DEATH.nextMaxMs / 1000) this.finishDeath(this.deathToken); return; }
+    const dsc = this.replaying ? REPLAY.deathScale : 1;
+    const rush = this.replaying && (this.held.length > 8 || this.held.some((e) => e.t === 'bossDead')); // còn dồn việc phía sau: gộp cảnh chết để tổng thời gian không vượt hạn
+    if (this.dying) { if (wall - this.dyingAt > (DEATH.nextMaxMs * dsc) / 1000) this.finishDeath(this.deathToken); return; }
     if (!this.deathPending) return;
     const ready = !this.pendingDamageExists() && this.hud.bossSettled();
-    if (!ready && wall - this.deathAt < DEATH.startMaxMs / 1000) return; // quá hạn thì ép chết, không để dòng đòn/vệt thanh kéo dài
+    if (!ready && wall - this.deathAt < (DEATH.startMaxMs * dsc) / 1000) return; // quá hạn thì ép chết, không để dòng đòn/vệt thanh kéo dài
     for (const c of this.creatures.values()) c.casts = c.casts.filter((r) => r.fired || !r.dmg);
     if (this.bossState && this.bossState.hp > 0) { this.bossState = { ...this.bossState, hp: 0 }; this.hud.setBoss(this.bossState); }
+    if (rush) { this.deathPending = false; this.dying = true; this.dyingAt = wall; this.deathToken++; this.boss.die(() => {}); this.hud.feed(`<b>Boss #${this.bossState?.n ?? ''} bị hạ!</b>`, 'kill'); this.cancelBossAttacks(); this.finishDeath(this.deathToken); return; }
     this.deathPending = false; this.dying = true; this.dyingAt = wall; this.sfx('bossDefeat');
     this.cancelBossAttacks(); // boss đã chết: không còn đòn nào (kể cả đòn đang xếp hàng hoặc đang bay)
     const p = this.boss.center(new THREE.Vector3());
@@ -572,7 +591,7 @@ export class World {
   private route(e: GameEvent, fromQueue = false) {
     if (this.curN === 0) { this.applyOne(e); return; }
     // đang có sự kiện chờ: mọi sự kiện chiến đấu theo sau phải xếp hàng sau chúng để giữ đúng thứ tự (đòn của boss kế không được vượt mặt hồi sinh, v.v.)
-    if (!fromQueue && this.held.length && (this.evBoss(e) !== null || e.t === 'bossSpawn' || e.t === 'revive' || e.t === 'heal')) { this.held.push(e); return; }
+    if (!fromQueue && this.held.length && (this.evBoss(e) !== null || e.t === 'bossSpawn' || e.t === 'revive' || e.t === 'heal' || (e.t === 'replay' && e.phase === 'end') || e.t === 'replayAsk')) { this.held.push(e); return; }
     if (e.t === 'bossSpawn') { if (this.deathPending || this.dying) this.held.push(e); else this.applyOne(e); return; }
     const n = this.evBoss(e);
     if (n === null) { this.applyOne(e); return; }
@@ -645,14 +664,32 @@ export class World {
     this.hud.snapBars();
     for (const s of ev.sessions) this.sessions.add(s);
     this.pushSessions();
+    if (ev.replay) { this.replaying = true; this.hud.replayStart(ev.replay.from, ev.replay.to, ev.replay.speed, ev.replay.frac); } // cửa sổ mở/tải lại giữa lúc chiếu: chỉ hiện tiến độ, không chiếu lần hai
     this.onMeta('snapshot');
   }
 
+  private onReplay(e: Extract<GameEvent, { t: 'replay' }>) {
+    if (e.phase === 'start') { this.replaying = true; this.hud.replayStart(e.from, e.to, e.speed); }
+    else if (e.phase === 'progress') this.hud.replayProgress(e.frac, e.speed);
+    else {
+      this.replaying = false; const s = e.summary; const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN');
+      const lv = new Map<string, { a: number; b: number; evo: boolean }>(); // mỗi Pokémon một dòng: cấp đầu -> cấp cuối
+      for (const u of s.levelups) { const x = lv.get(u.key); if (x) { x.b = u.level; x.evo = x.evo || u.evolved; } else lv.set(u.key, { a: u.level - 1, b: u.level, evo: u.evolved }); }
+      const rows = s.xp.filter((x) => x.gain > 0 || lv.has(x.key)).sort((p, q) => q.gain - p.gain).map((x) => {
+        const en = entryOf(x.key), xi = this.xp.get(x.key), l = lv.get(x.key);
+        const name = `${en.forms[xi ? xi.stage : 0].name} (${en.label})`, gain = `+${x.gain.toLocaleString('vi-VN')} XP`;
+        return { text: l ? `${name}: Lv ${l.a} → ${l.b}, ${gain}${l.evo ? ' · TIẾN HÓA!' : ''}` : `${name}: Lv ${xi?.level ?? '?'}, ${gain}`, evo: !!l?.evo };
+      });
+      this.hud.replaySummary({ period: Hud.period(s.from, s.to), skipped: s.skipped, stats: [['Prompt', fmt(s.prompts)], ['Token', fmt(s.tokens)], ['Sát thương', fmt(s.damage)], ['Boss bị hạ', fmt(s.bosses)]], ups: rows }, REPLAY.summaryMs, () => { const a = this.askAfter; this.askAfter = null; if (a) this.onReplayAsk(a); });
+    }
+  }
   apply(evs: GameEvent[]) { for (const e of evs) this.route(e); }
   private applyOne(e: GameEvent) {
     if (e.t === 'cast' || e.t === 'damage' || e.t === 'prompt' || e.t === 'bossAttack') this.lastEvt = this.time;
     switch (e.t) {
       case 'snapshot': this.applySnapshot(e); break;
+      case 'replay': this.onReplay(e); break;
+      case 'replayAsk': if (this.hud.summaryOpen) this.askAfter = e.agents; else this.onReplayAsk(e.agents); break;
       case 'assign': {
         this.xp.set(e.key, e.info); this.assign[e.agent] = e.line;
         if (e.agent === 'main') { const c = this.creatures.get('main'); if (c && c.key !== e.key) this.retarget(c, e.key, e.info.stage); }

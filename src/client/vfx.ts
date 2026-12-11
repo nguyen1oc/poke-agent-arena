@@ -31,7 +31,7 @@ export class Vfx {
   private size = new Float32Array(CAP); private alpha = new Float32Array(CAP);
   private vel = new Float32Array(CAP * 3); private life = new Float32Array(CAP); private max = new Float32Array(CAP);
   private s0 = new Float32Array(CAP); private s1 = new Float32Array(CAP); private grav = new Float32Array(CAP);
-  private head = 0;
+  private head = 0; private clock = 0; private alive = 0; private imps: number[] = []; private lastGlare = -9;
   private effects: Effect[] = [];
   private rings: { m: THREE.Mesh; t: number; dur: number; r1: number }[] = [];
   readonly group = new THREE.Group();
@@ -56,7 +56,10 @@ export class Vfx {
   setPPU(ppu: number) { this.uniforms.uPPU.value = ppu; }
   maxScale = 1; // giảm số hạt (chất lượng/giảm chuyển động)
 
+  /** Số hạt đang sống (0..CAP): dùng để giảm bloom khi nhiều hiệu ứng chồng nhau. */
+  get density() { return this.alive; }
   emit(p: THREE.Vector3, v: THREE.Vector3, c: THREE.Color, size0: number, size1: number, life: number, grav = 0) {
+    if (this.alive > 650) return; // trần hạt cùng lúc: đòn dồn dập không biến thành một khối sáng che hết boss
     const i = this.head; this.head = (this.head + 1) % CAP;
     this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = p.y; this.pos[i * 3 + 2] = p.z;
     this.vel[i * 3] = v.x; this.vel[i * 3 + 1] = v.y; this.vel[i * 3 + 2] = v.z;
@@ -75,14 +78,17 @@ export class Vfx {
     }
   }
   ring(p: THREE.Vector3, c: THREE.Color, r1: number, dur: number, flat = true) {
+    if (this.rings.length >= 6) return; // trần số vòng sóng cùng lúc
     const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); m.layers.set(1);
     m.position.copy(p); if (flat) m.rotation.x = -Math.PI / 2; m.scale.setScalar(0.1); m.renderOrder = 9;
     this.group.add(m); this.rings.push({ m, t: 0, dur, r1 });
   }
 
   update(dt: number) {
+    this.clock += dt; let alive = 0;
     for (let i = 0; i < CAP; i++) {
       if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
+      alive++;
       this.life[i] -= dt;
       const k = 1 - Math.max(0, this.life[i]) / this.max[i];
       this.vel[i * 3 + 1] -= this.grav[i] * dt;
@@ -90,6 +96,7 @@ export class Vfx {
       this.size[i] = this.s0[i] + (this.s1[i] - this.s0[i]) * k;
       this.alpha[i] = this.life[i] <= 0 ? 0 : Math.min(1, (1 - k) * 1.6);
     }
+    this.alive = alive;
     const g = this.points.geometry;
     for (const n of ['position', 'color', 'size', 'alpha']) (g.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
     this.effects = this.effects.filter((e) => e.update(dt));
@@ -105,6 +112,7 @@ export class Vfx {
   // ---------------- Các kiểu kỹ năng ----------------
   cast(o: CastOpts) {
     o = { ...o, rich: o.rich * this.maxScale };
+    if (this.effects.length >= 10) { this.light(o, 0); return; } // quá nhiều đòn đang bay cùng lúc: bỏ phần bay, chỉ giữ va chạm nhẹ (số liệu vẫn áp đúng)
     const { kind } = o; const n0 = this.effects.length;
     this[kind](o);
     if (o.tag) for (let i = n0; i < this.effects.length; i++) this.effects[i].tag = o.tag;
@@ -224,10 +232,19 @@ export class Vfx {
     });
   }
 
+  /** Va chạm nhẹ: vài hạt, không loé trắng, không vòng sóng; dùng khi đòn dồn dập. */
+  private light(o: CastOpts, shake = 0.15) {
+    this.burst(o.to, o.color, Math.max(2, Math.round(4 * o.rich)), 5 * o.big, 0.55, 0.3, 5);
+    if (shake) o.shake?.(shake);
+    o.onImpact();
+  }
   private impact(o: CastOpts, k: number) {
+    const now = this.clock; this.imps = this.imps.filter((t) => t > now - 0.45); // tối đa 2 va chạm đầy đủ trong 0.45 s; còn lại gộp thành va chạm nhẹ
+    if (this.imps.length >= 2) { this.light(o); return; }
+    this.imps.push(now);
     const el = o.el ?? 'normal'; const st = STYLE[el]; const big = o.big, rich = o.rich;
     this.burst(o.to, o.color, Math.round(14 * rich * k), 6 * big, 0.8, 0.55, 5);
-    this.emit(o.to, new THREE.Vector3(), new THREE.Color(1, 1, 1), 7 * big * k, 3 * big, 0.14);       // loé sáng khi trúng đòn
+    if (now - this.lastGlare > 0.2) { this.lastGlare = now; this.emit(o.to, new THREE.Vector3(), new THREE.Color(1, 1, 1), Math.min(5, 7 * big * k), 3 * big, 0.12); } // loé sáng khi trúng đòn (không chồng nhau)
     const g = new THREE.Vector3(o.to.x, 0.1, o.to.z); const c = new THREE.Color(st.c2);
     const v = new THREE.Vector3(), p = new THREE.Vector3();
     switch (st.fx) {

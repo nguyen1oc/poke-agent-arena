@@ -14,6 +14,7 @@ export class Post {
   private blur = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: BLUR, uniforms: { uTex: { value: null }, uDir: { value: new THREE.Vector2() } }, depthTest: false });
   private comp = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: COMP, uniforms: { uMain: { value: null }, uBloom: { value: null }, uAmt: { value: 0.55 } }, depthTest: false });
   bloom = true;
+  set amt(v: number) { this.comp.uniforms.uAmt.value = v; }
 
   constructor(private r: THREE.WebGLRenderer) { this.scene.add(this.quad); }
   setSize(w: number, h: number) {

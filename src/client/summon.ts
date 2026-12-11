@@ -22,8 +22,9 @@ export class SummonPicker {
   handle(evs: GameEvent[]) {
     let changed = false;
     for (const e of evs) {
-      if (e.t === 'snapshot') { this.queue.clear(); for (const c of e.creatures) if (c.pending && c.agent) this.add(c.agent, c.id, c.pendingMs ?? PICK.autoMs); changed = true; }
-      else if (e.t === 'summon' && e.pending && e.agent) { this.add(e.agent, e.id, e.pendingMs ?? PICK.autoMs); changed = true; }
+      if (e.t === 'snapshot') { this.queue.clear(); for (const c of e.creatures) if (c.pending && c.agent && c.pendingMs !== undefined) this.add(c.agent, c.id, c.pendingMs ?? PICK.autoMs); changed = true; }
+      else if (e.t === 'summon' && e.pending && e.agent && e.pendingMs !== undefined) { // chiếu lại: viên nang không có hạn -> không hiện hộp chọn nhanh
+        this.add(e.agent, e.id, e.pendingMs ?? PICK.autoMs); changed = true; }
       else if (e.t === 'resolve') { changed = this.queue.delete(e.agent) || changed; }
       else if (e.t === 'leave') { for (const [a, q] of this.queue) if (q.ids.delete(e.id) && !q.ids.size) this.queue.delete(a); changed = true; }
     }

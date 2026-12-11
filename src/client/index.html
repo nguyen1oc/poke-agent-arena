@@ -50,6 +50,7 @@
   <button class="btn" data-demo="revive">Hồi sinh</button>
   <button class="btn" data-demo="wipe">Cả đội gục</button>
   <button class="btn" data-demo="next">Boss kế</button>
+  <button class="btn" data-demo="replay">Chiếu lại</button>
   <div class="nrow"><button class="btn" data-demo="n1">1</button><button class="btn" data-demo="n8">8</button><button class="btn" data-demo="n20">20</button><button class="btn" data-demo="n40">40</button></div>
   <a class="btn" href="/">Thoát demo</a>
 </section>
@@ -59,6 +60,16 @@
 </footer>
 <div id="hint" class="box dark">Kéo chuột: xoay · Lăn chuột: zoom · Phím mũi tên: xoay</div>
 <div id="banner" class="box hidden"></div>
+<section id="replay" class="box dark hidden" aria-live="polite">
+  <b class="rtitle">Trận đấu lúc bạn vắng mặt</b>
+  <span id="rpPeriod"></span>
+  <div class="track" id="rpTrack"><div class="fill" id="rpFill"></div><span class="tnum" id="rpPct">0%</span></div>
+  <div class="rrow">
+    <span class="rspd" role="group" aria-label="Tốc độ"><button class="btn" type="button" data-rspd="1" aria-pressed="true">x1</button><button class="btn" type="button" data-rspd="2" aria-pressed="false">x2</button><button class="btn" type="button" data-rspd="4" aria-pressed="false">x4</button></span>
+    <button class="btn" type="button" id="rpSkip">Bỏ qua</button>
+  </div>
+</section>
+<section id="replaySum" class="box hidden" role="dialog" aria-label="Tổng kết trận lúc bạn vắng mặt" tabindex="-1"></section>
 <div id="notice" class="box red hidden" role="alert"><span id="noticeText"></span><button id="noticeOk" class="btn">Đã hiểu</button></div>
 <script type="module" src="./main.ts"></script>
 </body>

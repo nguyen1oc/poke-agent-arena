@@ -29,6 +29,8 @@ export class Hud {
   onDemo: (k: string) => void = () => {};
   onQuality: (q: QualityId) => void = () => {};
   onPick: () => void = () => {};
+  onReplay: (c: { c: 'replay'; op: 'skip' } | { c: 'replay'; op: 'speed'; v: number }) => void = () => {};
+  private sumTimer: ReturnType<typeof setTimeout> | null = null; private sumClose: (() => void) | null = null;
   private qualPop!: ListPopup; private sessPop!: ListPopup; private autoLowered = false; private curQ: QualityId = 'medium';
 
   constructor() {
@@ -37,6 +39,10 @@ export class Hud {
     this.sessPop = new ListPopup({ btn: $('sessBtn'), panel: $('sessPanel'), title: 'Phiên', onPick: (v) => this.onFilter(v) });
     this.setQuality('medium'); this.setSessions([], '');
     $('pickBtn').addEventListener('click', () => this.onPick());
+    document.querySelectorAll<HTMLButtonElement>('[data-rspd]').forEach((b) => b.addEventListener('click', () => { const v = Number(b.dataset.rspd); this.setReplaySpeed(v); this.onReplay({ c: 'replay', op: 'speed', v }); }));
+    $('rpSkip').addEventListener('click', () => { this.onReplay({ c: 'replay', op: 'skip' }); ($('rpSkip') as HTMLButtonElement).disabled = true; });
+    $('replaySum').addEventListener('click', () => this.closeSummary());
+    $('replaySum').addEventListener('wheel', () => { if (this.sumTimer) { clearTimeout(this.sumTimer); this.sumTimer = null; } }, { passive: true }); // đang cuộn xem thì không tự đóng
     if (new URLSearchParams(location.search).get('fps') === '1') $('fps').classList.remove('hidden');
     this.hpBar = new HpBarView($('hpTrack'));
     window.addEventListener('resize', () => this.layout()); void document.fonts?.ready.then(() => this.layout());
@@ -100,6 +106,37 @@ export class Hud {
     li.className = cls; if (color) li.style.setProperty('--c', color); li.innerHTML = (color ? `<span class="tag" style="background:${color}"></span>` : '') + html;
     ul.prepend(li); while (ul.children.length > 9) ul.lastElementChild!.remove();
   }
+  // ---------- chiếu lại phần việc lúc vắng mặt ----------
+  private setReplaySpeed(v: number) { document.querySelectorAll<HTMLButtonElement>('[data-rspd]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.rspd) === v))); }
+  /** Khoảng thời gian dd/mm hh:mm: cùng phút thì chỉ ghi một mốc; cùng ngày thì ngày chỉ ghi một lần. */
+  static period(from: number, to: number): string {
+    if (!from || !to) return '';
+    const p = (n: number) => String(n).padStart(2, '0'), a = new Date(from), b = new Date(to);
+    const d = (x: Date) => `${p(x.getDate())}/${p(x.getMonth() + 1)}`, t = (x: Date) => `${p(x.getHours())}:${p(x.getMinutes())}`;
+    if (d(a) === d(b)) return t(a) === t(b) ? `${d(a)} ${t(a)}` : `${d(a)} ${t(a)} - ${t(b)}`;
+    return `${d(a)} ${t(a)} - ${d(b)} ${t(b)}`;
+  }
+  replayStart(from: number, to: number, speed: number, frac = 0) {
+    $('rpPeriod').textContent = Hud.period(from, to); document.body.classList.add('replaying');
+    ($('rpSkip') as HTMLButtonElement).disabled = false; $('replay').classList.remove('hidden'); this.setReplaySpeed(speed); this.replayProgress(frac, speed);
+  }
+  replayProgress(frac: number, speed: number) {
+    const p = Math.max(0, Math.min(1, frac)); ($('rpFill') as HTMLElement).style.width = Math.round(p * 100) + '%'; $('rpPct').textContent = Math.round(p * 100) + '%'; this.setReplaySpeed(speed);
+  }
+  replayHide() { $('replay').classList.add('hidden'); document.body.classList.remove('replaying'); }
+  /** Hộp tổng kết: toàn bộ chữ đặt bằng textContent. Đóng khi bấm hoặc sau `ms`. */
+  replaySummary(d: { period: string; stats: [string, string][]; ups: { text: string; evo: boolean }[]; skipped: boolean }, ms: number, onClose?: () => void) {
+    const box = $('replaySum'); box.textContent = '';
+    const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    box.append(el('h3', '', 'Tổng kết trận lúc bạn vắng mặt'), el('div', 'per', d.period + (d.skipped ? ' (đã bỏ qua phần chiếu)' : '')));
+    const st = el('div', 'stats'); for (const [k, v] of d.stats) { const c = el('div'); c.append(el('b', '', v), el('span', '', k)); st.append(c); } box.append(st);
+    if (d.ups.length) { box.append(el('div', 'per', 'Từng Pokémon')); const ul = el('ul', 'rsl'); for (const u of d.ups) ul.append(el('li', u.evo ? 'ev' : '', u.text)); box.append(ul); }
+    box.append(el('div', 'hint', 'Bấm để đóng (tự đóng sau 10 giây)'));
+    this.replayHide(); box.classList.remove('hidden'); this.sumClose = onClose ?? null;
+    if (this.sumTimer) clearTimeout(this.sumTimer); this.sumTimer = setTimeout(() => this.closeSummary(), ms);
+  }
+  get summaryOpen() { return !$('replaySum').classList.contains('hidden'); }
+  closeSummary() { if (this.sumTimer) clearTimeout(this.sumTimer); this.sumTimer = null; $('replaySum').classList.add('hidden'); const f = this.sumClose; this.sumClose = null; f?.(); }
   banner(text: string, sub = '') {
     const b = $('banner'); b.classList.add('hidden'); void b.offsetWidth;
     b.innerHTML = text + (sub ? `<small>${sub}</small>` : ''); b.classList.remove('hidden');
