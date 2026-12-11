@@ -157,13 +157,15 @@ export const LINE_ORDER = ['charmander', 'chimchar', 'gastly', 'mudkip', 'turtwi
 export const LINE_SPARE_ORDER = ['bulbasaur', 'chikorita', 'cyndaquil', 'totodile', 'treecko', 'torchic', 'gastly', 'squirtle', 'piplup', 'mudkip', 'turtwig', 'chimchar', 'charmander'];
 export const MAIN_AGENT = 'main';
 /** Gán mặc định theo bảng cũ; các agent còn lại nhận dòng chưa dùng. */
-export const DEFAULT_ASSIGN: Record<string, string> = {
+/** Từ điển có khóa từ bên ngoài (tên agent...): không kế thừa Object.prototype (constructor, __proto__...). */
+export const dict = <T extends object>(o: T): T => Object.assign(Object.create(null), o);
+export const DEFAULT_ASSIGN: Record<string, string> = dict({
   main: 'charmander', coder: 'chimchar', researcher: 'gastly', 'code-reviewer': 'mudkip', 'data-auditor': 'turtwig', 'ml-evaluator': 'squirtle', 'quick-writer': 'piplup',
-};
-export const AGENT_LABELS: Record<string, string> = {
+});
+export const AGENT_LABELS: Record<string, string> = dict({
   main: 'Agent chính', coder: 'Coder', researcher: 'Nhà nghiên cứu', 'code-reviewer': 'Reviewer', 'data-auditor': 'Kiểm toán dữ liệu',
   'ml-evaluator': 'Đánh giá ML', 'quick-writer': 'Người viết', 'web-fetch': 'Web fetch', 'general-purpose': 'Đa dụng',
-};
+});
 /** Agent dựng sẵn của Claude Code (thu gọn trong màn chọn nếu chưa từng dùng). */
 export const BUILTIN_AGENTS = ['general-purpose', 'Explore', 'Plan', 'statusline-setup', 'claude-code-guide', 'web-fetch'];
 
@@ -172,10 +174,11 @@ export const pairKey = (agent: string, line: string) => `${agent}+${line}`;
 export function splitKey(key: string): { agent: string; line: string } {
   const i = key.lastIndexOf('+'); return i < 0 ? { agent: key, line: 'bulbasaur' } : { agent: key.slice(0, i), line: key.slice(i + 1) };
 }
-export const agentLabel = (agent: string) => AGENT_LABELS[agent] ?? agent;
+export const agentLabel = (agent: string) => (Object.hasOwn(AGENT_LABELS, agent) ? AGENT_LABELS[agent] : agent);
+export const isLine = (l: unknown): l is string => typeof l === 'string' && Object.hasOwn(LINES, l);
 /** Thông tin hiển thị cho một cặp: nhãn = tên agent, hình/kỹ năng/màu = dòng Pokémon đang gán. */
 export function entryOf(key: string): RosterEntry {
-  const { agent, line } = splitKey(key); const l = LINES[line] ?? LINES.bulbasaur;
+  const { agent, line } = splitKey(key); const l = isLine(line) ? LINES[line] : LINES.bulbasaur;
   return { label: agentLabel(agent), color: l.color, forms: l.forms, skills: l.skills };
 }
 
@@ -199,7 +202,7 @@ export const DAMAGE = {
   unit: 1000,
   bonusPerLevel: 0.0075,          // thưởng sát thương mỗi level: 0.75% => đúng +60% ở Lv80
   bonusCap: 0.6,                  // trần thưởng
-  armorCrackPrompts: 25,          // sau ngần này prompt trên cùng 1 boss, giáp nứt
+  armorPromptFactor: 1.5,         // giáp nứt sau ceil(armorPromptFactor * hệ số HP của boss) prompt trên cùng boss (boss 1: 30)
   armorCrackMultiplier: 2,        // x2 sát thương khi giáp nứt
 };
 
@@ -218,8 +221,10 @@ export const COMBAT = {
   healOnBossKill: 0.30,           // hạ boss: hồi 30%
   faintedDamageFactor: 0.5,       // đang gục: sát thương token giảm một nửa và được cất lại
   reviveHpFraction: 0.5,          // hồi sinh với 50% HP
-  reviveAfterToolCalls: 5,        // subagent hồi sinh sau 5 lần gọi tool thành công; main hồi sinh ở prompt kế tiếp
-  wipeBossHealFraction: 0.15,     // cả sân gục: boss hồi 15% maxHP, mọi con hồi sinh 50%
+  faintXpLoss: 3,                 // gục: cặp mất tối đa 3 XP, không bao giờ xuống dưới mốc đầu level hiện tại
+  faintDownMs: 5000,              // nằm 5 s (đồng hồ server) rồi tự đứng dậy
+  reviveInvulnMs: 2000,           // vừa hồi sinh: bất tử 2 s
+  wipeBossHealFraction: 0.15,     // cả sân gục: boss hồi 15% maxHP một lần cho mỗi lần wipe; mọi con cùng đứng dậy sau faintDownMs
 };
 
 // Chỉ số base [HP, Def, SpDef] từng form (PokeAPI, tra cứu một lần bằng scripts/fetch-stats.mjs).
@@ -254,11 +259,19 @@ export const BASE_STATS: Record<number, [number, number, number]> = {
 export const BOSS = {
   medianWindow: 50,               // M = trung vị D của N prompt gần nhất
   defaultM: 300,                  // dùng khi chưa có lịch sử
-  baseMultiplier: 8,              // HP = M * min(maxMultiplier, baseMultiplier * growth^(n-1)) * (elite ? 1.5 : 1)
+  baseMultiplier: 20,             // HP = M * min(maxMultiplier, baseMultiplier * growth^(n-1)) * (elite ? eliteHpFactor : 1)
   growth: 1.03,
-  maxMultiplier: 20,
+  maxMultiplier: 50,
   eliteEvery: 5,                  // boss thứ 5,10,... là elite
-  eliteHpFactor: 1.5,
+  eliteHpFactor: 2,
+  maxChainKills: 3,               // một đòn tối đa hạ 3 boss liên tiếp (phần dư chuyển sang boss kế); dư nữa bỏ
+  dVersion: 2,                    // phiên bản công thức D (căn bậc hai theo message); recentD cũ không dùng lẫn
+};
+
+// ---------------- Chọn Pokémon khi subagent xuất hiện ----------------
+export const PICK = {
+  maxField: 5,                    // tối đa subagent trên sân (tính cả con mới) để còn hỏi; con thứ 6 trở đi chọn ngẫu nhiên, không hỏi
+  autoMs: 30000,                  // quá ngần này chưa chọn thì tự chọn
 };
 
 // ---------------- Server / theo dõi transcript ----------------
@@ -408,10 +421,34 @@ export const THEMES: Record<ThemeId, Theme> = {
 // ---------------- Chất lượng đồ họa ----------------
 export type QualityId = 'low' | 'medium' | 'high';
 export const QUALITY_DEFAULT: QualityId = 'medium'; // mặc định Medium (iGPU), tự hạ nếu fps thấp
-export const QUALITY: Record<QualityId, { label: string; bloom: boolean; ambient: number; props: number; waterAnim: boolean; particles: number }> = {
-  low:    { label: 'Thấp',  bloom: false, ambient: 0.35, props: 0.6, waterAnim: false, particles: 0.5 },
-  medium: { label: 'Vừa',   bloom: true,  ambient: 0.7,  props: 1.0, waterAnim: true,  particles: 0.8 },
-  high:   { label: 'Cao',   bloom: true,  ambient: 1.0,  props: 1.0, waterAnim: true,  particles: 1.0 },
+export const QUALITY: Record<QualityId, { label: string; desc: string; bloom: boolean; ambient: number; props: number; waterAnim: boolean; particles: number }> = {
+  low:    { label: 'Thấp',  desc: 'Không phát sáng, ít hạt, ít đồ trang trí, nước đứng yên. Nhẹ nhất.', bloom: false, ambient: 0.35, props: 0.6, waterAnim: false, particles: 0.5 },
+  medium: { label: 'Vừa',   desc: 'Có phát sáng và nước chuyển động, hạt 80%.', bloom: true,  ambient: 0.7,  props: 1.0, waterAnim: true,  particles: 0.8 },
+  high:   { label: 'Cao',   desc: 'Đủ hiệu ứng: phát sáng, hạt 100%, ánh sáng đầy đủ.', bloom: true,  ambient: 1.0,  props: 1.0, waterAnim: true,  particles: 1.0 },
 };
 export const PERF = { minFps: 24, windowSec: 3, strikes: 2 }; // dưới minFps trong 2 cửa sổ liên tiếp thì tự hạ một mức
 export const PIXEL = { targetRows: 400, spriteWorldPx: 0.11 }; // ~270 hàng pixel nội bộ; 1 pixel sprite = 1 pixel nội bộ
+
+/** Hoạt ảnh thanh máu (mọi thanh HP): mất máu thì phần tô tụt ngay, vệt trắng giữ rồi trượt về mượt. Thời gian tính bằng ms. */
+export const HP_ANIM = {
+  holdMs: 400,      // vệt trắng giữ nguyên sau mỗi đòn
+  holdCapMs: 1000,  // tổng thời gian giữ tối đa kể từ đòn đầu của một đợt (đánh liên tục không làm vệt đứng yên mãi)
+  drainMs: 600,     // thời gian trượt về giá trị mới (ease-out)
+  riseMs: 350,      // hồi máu: phần tô dâng lên mượt, không có vệt trắng
+  minTrailPx: 2,    // đòn rất nhỏ vẫn thấy vệt >= 2 px
+  bigHit: 0.12,     // mất >= 12% thanh thì rung/nháy nhẹ
+};
+
+// ---------------- Đòn liên tục: mỗi message chia 40% đòn kỹ năng ngay + 60% đòn thường nhỏ rải đều (tổng không đổi) ----------------
+export const DRIP = {
+  skillShare: 0.4,                // phần đánh ngay (kỹ năng)
+  intervalMs: 1750,               // giãn cách giữa các đòn thường
+  minIntervalMs: 700,             // message mới dồn vào: tăng tốc nhưng không dưới mức này
+  speedup: 0.7,                   // hệ số nhân giãn cách mỗi lần dồn
+  hitUnit: 60,                    // số đòn = ceil(phần còn lại / hitUnit), kẹp trong [minHits, maxHits]
+  minHits: 2,
+  maxHits: 6,
+  comboWindowMs: 3500,            // client: các đòn thường liền nhau trong khoảng này cộng dồn "xN"
+};
+// Giới hạn thời gian cảnh boss chết (client): bắt đầu chết sau tối đa, và boss kế đứng vững sau tối đa
+export const DEATH = { startMaxMs: 1500, nextMaxMs: 3000, compressAbove: 8 };

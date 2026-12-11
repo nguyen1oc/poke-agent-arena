@@ -36,8 +36,9 @@ export function agentKey(agentType: string): string {
 export function weightedTokens(u: { input: number; output: number; cacheCreate: number }): number {
   return u.output + DAMAGE.inputWeight * (u.input + u.cacheCreate);
 }
-/** D = scale * sqrt(T / unit) */
-export const promptDamage = (T: number) => DAMAGE.scale * Math.sqrt(Math.max(0, T) / DAMAGE.unit);
+/** D của MỘT message = scale * sqrt(T_msg / unit). D của prompt = tổng D các message của cả đội trong prompt đó. */
+export const messageDamage = (T: number) => DAMAGE.scale * Math.sqrt(Math.max(0, T) / DAMAGE.unit);
+export const promptDamage = messageDamage;
 
 export function median(xs: number[]): number {
   if (!xs.length) return 0;
@@ -45,10 +46,13 @@ export function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 export const isElite = (n: number) => n % BOSS.eliteEvery === 0;
-export function bossHpMax(n: number, M: number): number {
-  const mult = Math.min(BOSS.maxMultiplier, BOSS.baseMultiplier * Math.pow(BOSS.growth, n - 1));
-  return M * mult * (isElite(n) ? BOSS.eliteHpFactor : 1);
+/** Hệ số HP của boss n (đã gồm elite): min(max, base*growth^(n-1)) * (elite ? eliteHpFactor : 1). */
+export function bossHpMult(n: number): number {
+  return Math.min(BOSS.maxMultiplier, BOSS.baseMultiplier * Math.pow(BOSS.growth, n - 1)) * (isElite(n) ? BOSS.eliteHpFactor : 1);
 }
+export const bossHpMax = (n: number, M: number): number => M * bossHpMult(n);
+/** Số prompt trên cùng boss để giáp nứt: ceil(1.5 * hệ số HP) (boss 1: 30). */
+export const armorLimit = (n: number): number => Math.ceil(r6(DAMAGE.armorPromptFactor * bossHpMult(n)));
 
 // ---------------- HP / chiến đấu ----------------
 /** maxHP = floor(2*baseHP*L/100) + L + 10 (hằng số trong COMBAT). */

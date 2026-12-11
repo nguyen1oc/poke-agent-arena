@@ -4,7 +4,8 @@ export type ToolCat = 'read' | 'bash_read' | 'edit' | 'bash_run' | 'agent' | 'ot
 /** Sự kiện thô do parser server sinh ra từ transcript (chỉ ID, loại, số token, thời gian). */
 export type Activity =
   | { k: 'prompt'; session: string; ts: number }
-  | { k: 'usage'; session: string; agent: string | null; ts: number; input: number; output: number; cacheCreate: number; cacheRead: number }
+  /** input/output/cacheCreate/cacheRead = phần tăng thêm; tot* = tổng cộng dồn của message (cùng message.id) sau lần này (thiếu thì coi như message mới). */
+  | { k: 'usage'; session: string; agent: string | null; ts: number; input: number; output: number; cacheCreate: number; cacheRead: number; totInput?: number; totOutput?: number; totCacheCreate?: number }
   | { k: 'tool'; session: string; agent: string | null; ts: number; cat: ToolCat; tier?: 1 | 2 | 3 }
   | { k: 'toolError'; session: string; agent: string | null; ts: number }
   | { k: 'agentStart'; session: string; agent: string; agentType: string; ts: number; resume?: boolean }
@@ -15,30 +16,32 @@ export type Activity =
   | { k: 'sessionRest'; session: string }
   | { k: 'sessionGone'; session: string };
 
-export interface BossState { n: number; hp: number; hpMax: number; elite: boolean; promptsOnBoss: number; armorCracked: boolean }
+export interface BossState { n: number; hp: number; hpMax: number; elite: boolean; promptsOnBoss: number; armorCracked: boolean; armorNeed: number }
 export interface XpInfo { key: string; xp: number; level: number; stage: number; max: boolean; levelStartXp: number; nextXp: number | null }
-export interface CreatureInfo { id: string; session: string; key: string; main: boolean; resting: boolean; frac: number; fainted: boolean }
-export type HitKind = 'hit' | 'charge' | 'laststand' | 'release';
-export interface AttackHit { id: string; lossFrac: number; frac: number; fainted: boolean }
+export interface CreatureInfo { id: string; session: string; key: string; main: boolean; resting: boolean; frac: number; fainted: boolean; pending?: boolean; agent?: string; pendingMs?: number; downMs?: number }
+/** drip = đòn thường nhỏ rải đều của 60% sát thương một message. */
+export type HitKind = 'hit' | 'charge' | 'laststand' | 'release' | 'drip';
+export interface AttackHit { id: string; lossFrac: number; frac: number; fainted: boolean; xpLoss?: number; downMs?: number }
 
 /** Sự kiện gửi tới trình duyệt. */
 export type GameEvent =
   | { t: 'assign'; agent: string; line: string; key: string; info: XpInfo; auto: boolean }
-  | { t: 'snapshot'; started: boolean; assign: Record<string, string>; boss: BossState; xp: XpInfo[]; creatures: CreatureInfo[]; sessions: string[]; demo?: boolean }
-  | { t: 'summon'; id: string; session: string; key: string; main: boolean; resumed: boolean; frac?: number }
+  | { t: 'snapshot'; started: boolean; assign: Record<string, string>; boss: BossState; xp: XpInfo[]; creatures: CreatureInfo[]; sessions: string[]; demo?: boolean; notice?: string }
+  | { t: 'summon'; id: string; session: string; key: string; main: boolean; resumed: boolean; frac?: number; pending?: boolean; agent?: string; pendingMs?: number }
+  | { t: 'resolve'; agent: string; line: string; key: string; ids: string[]; auto: boolean; info: XpInfo }
   | { t: 'leave'; id: string }
   | { t: 'rest'; id: string }
-  | { t: 'cast'; id: string; key: string; tier: 1 | 2 | 3; cat: ToolCat }
-  | { t: 'damage'; id: string; key: string; session: string; amount: number; base: number; tokens: number; cacheRead: number; crit: boolean; hpAfter: number; kind: HitKind }
-  | { t: 'miss'; id: string; key: string }
+  | { t: 'cast'; id: string; key: string; tier: 1 | 2 | 3; cat: ToolCat; n: number }
+  | { t: 'damage'; id: string; key: string; session: string; amount: number; base: number; tokens: number; cacheRead: number; crit: boolean; hpAfter: number; kind: HitKind; n: number }
+  | { t: 'miss'; id: string; key: string; n: number }
   | { t: 'stun'; session: string }
   | { t: 'xp'; info: XpInfo }
   | { t: 'levelup'; key: string; level: number; stageFrom: number; stageTo: number }
   | { t: 'prompt'; session: string; boss: BossState }
-  | { t: 'bossAttack'; elite: boolean; counter: boolean; source: string | null; hits: AttackHit[] }
+  | { t: 'bossAttack'; elite: boolean; counter: boolean; source: string | null; hits: AttackHit[]; n: number }
   | { t: 'stored'; id: string; amount: number; tokens: number }
-  | { t: 'revive'; id: string; frac: number }
+  | { t: 'revive'; id: string; frac: number; invulnMs?: number }
   | { t: 'heal'; reason: 'prompt' | 'kill'; list: { id: string; frac: number }[] }
-  | { t: 'wipe'; bossHp: number }
+  | { t: 'wipe'; bossHp: number; n: number; reviveMs: number }
   | { t: 'bossDead'; n: number }
   | { t: 'bossSpawn'; boss: BossState };
