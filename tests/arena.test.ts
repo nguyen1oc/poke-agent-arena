@@ -7,7 +7,13 @@ import { asstLine, iso, tmpDir, toolUse, userLine, writeMain, writeSub } from '.
 import type { Activity, GameEvent } from '../src/shared/types';
 
 const BASE = Date.now() - 3_600_000;
-const mk = (dir: string, state: string, now = Date.now) => new Arena({ autoStart: true, dir, stateFile: state, now });
+// Các test cũ giả định mấy loại agent thường gặp đã có Pokémon: gán sẵn sau init (hành vi chọn lúc triệu hồi có test riêng ở pick.test.ts)
+const mk = (dir: string, state: string, now = Date.now) => {
+  const a = new Arena({ autoStart: true, dir, stateFile: state, now });
+  const init = a.init.bind(a);
+  a.init = () => { init(); for (const t of ['coder', 'researcher', 'code-reviewer', 'data-auditor', 'ml-evaluator', 'quick-writer']) a.game.ensureAgent(t); };
+  return a;
+};
 
 function fixture(dir: string, startOffset = 0) {
   const t = BASE + startOffset;
@@ -68,7 +74,10 @@ describe('Arena: thời điểm bắt đầu & lịch sử', () => {
     expect((a.game.xp['researcher+gastly'] ?? 0)).toBeCloseTo(5.2, 5);
     // khởi động lại ngay: không đổi
     const b = mk(dir, st, () => clock); b.init();
-    expect(JSON.stringify([b.game.xp, b.game.boss])).toBe(before);
+    expect(JSON.stringify(b.game.xp)).toBe(JSON.stringify(a.game.xp));
+    // sát thương: HP trừ phần còn nợ (đòn thường chưa tung) phải bằng nhau: không mất, không tính đôi qua khởi động lại
+    const owed = (g: typeof a.game) => [...g.drips.values()].reduce((x, d) => x + d.rem, 0);
+    expect(b.game.boss!.hp - owed(b.game)).toBeCloseTo(a.game.boss!.hp - owed(a.game), 3); expect(b.game.boss!.n).toBe(a.game.boss!.n);
     expect(b.game.startTs!).toBe(start);
     b.stop();
     // thêm dữ liệu khi server tắt rồi khởi động lại: bắt kịp đúng phần mới
@@ -166,23 +175,23 @@ describe('Arena: sự kiện trực tiếp (live)', () => {
 
 describe('Game thuần: boss', () => {
   const ev = (o: Partial<Activity> & { k: string }) => o as Activity;
-  it('armor nứt sau 25 prompt trên một boss (x2), boss chết -> boss kế tiếp', () => {
+  it('armor nứt sau 30 prompt trên boss 1 (x2); một đòn hạ tối đa 3 boss liên tiếp, dư nữa bỏ', () => {
     const g = new Game(null, 0);
     g.ingest(ev({ k: 'prompt', session: 's', ts: 1 }), false);
     g.ensureBoss();
     const hp0 = g.boss!.hpMax;
-    for (let i = 0; i < 23; i++) g.ingest(ev({ k: 'prompt', session: 's', ts: 2 + i }), false);
+    for (let i = 0; i < 28; i++) g.ingest(ev({ k: 'prompt', session: 's', ts: 2 + i }), false);
     expect(g.boss!.armorCracked).toBe(false);
-    g.ingest(ev({ k: 'prompt', session: 's', ts: 100 }), false); expect(g.boss!.promptsOnBoss).toBe(25);
+    g.ingest(ev({ k: 'prompt', session: 's', ts: 100 }), false); expect(g.boss!.promptsOnBoss).toBe(30); expect(g.boss!.armorNeed).toBe(30);
     expect(g.boss!.armorCracked).toBe(true);
     const out = g.ingest(ev({ k: 'usage', session: 's', agent: null, ts: 101, input: 0, output: 1000, cacheCreate: 0, cacheRead: 0 }), true);
     const d = out.find((e) => e.t === 'damage') as any;
     expect(d.crit).toBe(true);
-    expect(d.amount).toBeCloseTo(d.base * (1 + 0.0075 * g.levelOf('main+charmander')) * 2, 5);
+    expect(d.amount).toBeCloseTo(d.base * (1 + 0.0075 * g.levelOf('main+charmander')) * 2 * 0.4, 5); // 40% đánh ngay
     // đánh chết boss
-    const big = g.ingest(ev({ k: 'usage', session: 's', agent: null, ts: 102, input: 0, output: 1e9, cacheCreate: 0, cacheRead: 0 }), true);
+    const big: any[] = []; (g as any).dealToBoss(1e9, 'main', 'main+charmander', 's', 'hit', 0, 0, false, true, big); // dư rất lớn: chuyển sang boss kế, tối đa 3 boss
     expect(big.map((e) => e.t)).toEqual(expect.arrayContaining(['bossDead', 'bossSpawn']));
-    expect(g.boss!.n).toBe(2); expect(g.boss!.promptsOnBoss).toBe(0); expect(hp0).toBeGreaterThan(0);
+    expect(g.boss!.n).toBe(1 + 3); expect(big.filter((e) => e.t === 'bossDead')).toHaveLength(3); expect(g.boss!.promptsOnBoss).toBe(0); expect(hp0).toBeGreaterThan(0);
   });
   it('XP: main +1/prompt, subagent +0.2 mỗi loại, +5 khi gọi, levelup/evolve có sự kiện', () => {
     const g = new Game(null, 0); g.ensureAgent('coder');

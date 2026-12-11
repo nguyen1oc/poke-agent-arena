@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOSS, DAMAGE, XP } from '../src/shared/config';
-import { bossHpMax, clampXp, damageBonus, levelFromXp, median, promptDamage, agentKey, stageForLevel, weightedTokens, xpForLevel } from '../src/shared/rules';
+import { armorLimit, bossHpMax, bossHpMult, clampXp, damageBonus, levelFromXp, median, promptDamage, agentKey, stageForLevel, weightedTokens, xpForLevel } from '../src/shared/rules';
 
 describe('level (đường cong lập phương, trần 80)', () => {
   it('mốc tham chiếu', () => {
@@ -61,16 +61,22 @@ describe('sát thương', () => {
 });
 
 describe('boss', () => {
-  it('HP theo n', () => {
-    expect(bossHpMax(1, 100)).toBeCloseTo(800);
-    expect(bossHpMax(2, 100)).toBeCloseTo(100 * 8 * 1.03);
-    expect(bossHpMax(5, 100)).toBeCloseTo(100 * 8 * Math.pow(1.03, 4) * 1.5);
-    expect(bossHpMax(10, 100)).toBeCloseTo(100 * 8 * Math.pow(1.03, 9) * 1.5);
+  it('HP theo n: min(50, 20*1.03^(n-1)) x (elite ? 2 : 1)', () => {
+    expect(bossHpMax(1, 100)).toBeCloseTo(2000);
+    expect(bossHpMax(2, 100)).toBeCloseTo(100 * 20 * 1.03);
+    expect(bossHpMax(5, 100)).toBeCloseTo(100 * 20 * Math.pow(1.03, 4) * 2);
+    expect(bossHpMax(10, 100)).toBeCloseTo(100 * 20 * Math.pow(1.03, 9) * 2);
   });
-  it('chặn trần 20 lần M', () => {
-    expect(bossHpMax(200, 10)).toBeCloseTo(10 * 20 * 1.5);
+  it('chặn trần 50 lần M (elite x2)', () => {
+    expect(bossHpMax(201, 10)).toBeCloseTo(10 * 50);
+    expect(bossHpMax(200, 10)).toBeCloseTo(10 * 50 * 2);
+    expect(BOSS.maxMultiplier).toBe(50); expect(BOSS.eliteHpFactor).toBe(2);
   });
-  it('trần 20 với elite', () => { expect(bossHpMax(201, 10)).toBeCloseTo(200); expect(BOSS.maxMultiplier).toBe(20); });
+  it('giáp nứt sau ceil(1.5 x hệ số HP) prompt (boss 1: 30; elite tính cả hệ số elite)', () => {
+    expect(armorLimit(1)).toBe(30); expect(armorLimit(2)).toBe(Math.ceil(1.5 * 20 * 1.03));
+    expect(armorLimit(5)).toBe(Math.ceil(1.5 * bossHpMult(5))); expect(bossHpMult(5)).toBeCloseTo(20 * Math.pow(1.03, 4) * 2);
+    expect(armorLimit(201)).toBe(75);
+  });
   it('trung vị', () => { expect(median([3, 1, 2])).toBe(2); expect(median([1, 2, 3, 4])).toBe(2.5); expect(median([])).toBe(0); });
 });
 

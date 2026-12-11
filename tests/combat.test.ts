@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Combat, type CombatCreature, type CombatHost } from '../src/shared/combat';
-import { COMBAT } from '../src/shared/config';
+import { COMBAT, DRIP } from '../src/shared/config';
 import { Game } from '../src/shared/game';
 import { bossHitFraction, bulkOfDex, maxHpOf, seededRng } from '../src/shared/rules';
 import type { Activity, GameEvent } from '../src/shared/types';
 
 function mk(seed = 1, hit = 0.25) {
-  const log = { boss: [] as { amount: number; id: string; kind: string }[], bossHp: 1000, elite: false };
+  const log = { boss: [] as { amount: number; id: string; kind: string }[], bossHp: 1000, elite: false, t: 0, xp: 3 };
   const host: CombatHost = {
-    hitFraction: () => hit, bossElite: () => log.elite,
-    hitBoss: (amount, c: CombatCreature, kind) => { log.boss.push({ amount, id: c.id, kind }); log.bossHp -= amount; return [{ t: 'damage', id: c.id, key: c.key, session: c.session, amount, base: amount, tokens: 0, cacheRead: 0, crit: false, hpAfter: log.bossHp, kind }]; },
+    hitFraction: () => hit, bossElite: () => log.elite, now: () => log.t, loseXp: () => log.xp,
+    hitBoss: (amount, c: CombatCreature, kind) => { log.boss.push({ amount, id: c.id, kind }); log.bossHp -= amount; return [{ t: 'damage', id: c.id, key: c.key, session: c.session, amount, base: amount, tokens: 0, cacheRead: 0, crit: false, hpAfter: log.bossHp, kind, n: 1 }]; },
     healBoss: (f) => { log.bossHp = Math.min(1000, log.bossHp + f * 1000); return log.bossHp; },
   };
   const c = new Combat(host, seededRng(seed));
@@ -114,19 +114,22 @@ describe('gục / hồi sinh / kết thúc', () => {
     const r = c.onTokenDamage('B', 100) as any; expect(r.stored).toBe(50); expect(c.get('B')!.stored).toBe(50);
     c.onTokenDamage('B', 40); expect(c.get('B')!.stored).toBe(70); expect(log.boss).toHaveLength(0);
   });
-  it('subagent hồi sinh 50% sau 5 tool call thành công (lỗi trừ đi 1) và giữ sát thương cất', () => {
-    const { c } = mk(1, 0); c.add('A', 'main', 's', true); c.add('B', 'coder', 's', false); faintIt(c, 'B'); c.get('B')!.stored = 80;
-    tools(c, 'B', 4); expect(c.get('B')!.fainted).toBe(true);
-    c.onToolError('B', 0); expect(c.get('B')!.okCalls).toBe(3);
-    const o = tools(c, 'B', 2); expect(ev(o, 'revive')).toHaveLength(1);
-    expect(c.get('B')!.fainted).toBe(false); expect(c.get('B')!.frac).toBe(0.5); expect(c.get('B')!.stored).toBe(80);
+  it('gục: mất XP (host quyết định), nằm 5 s theo đồng hồ server rồi tự đứng dậy 50% HP, nhả sát thương cất thành MỘT đòn, bất tử 2 s', () => {
+    const { c, log } = mk(1, 1); c.add('A', 'main', 's', true); c.add('B', 'coder', 's', false);
+    c.get('B')!.stored = 80;
+    const r = c.attack(c.get('B')!) as any[]; const h = r[0].hits[0];
+    expect(h.fainted).toBe(true); expect(h.xpLoss).toBe(3); expect(h.downMs).toBe(COMBAT.faintDownMs);
+    log.t = COMBAT.faintDownMs - 1; expect(c.tick()).toEqual([]); expect(c.get('B')!.fainted).toBe(true);
+    log.t = COMBAT.faintDownMs; const o = c.tick();
+    expect(ev(o, 'revive')).toHaveLength(1); expect(c.get('B')!.fainted).toBe(false); expect(c.get('B')!.frac).toBe(0.5);
+    expect(log.boss).toEqual([{ amount: 80, id: 'B', kind: 'release' }]); expect(c.get('B')!.stored).toBe(0);
+    expect(c.attack(c.get('B')!)).toEqual([]); // bất tử: không bị đánh (cả phản công)
+    log.t += COMBAT.reviveInvulnMs; expect(ev(c.attack(c.get('B')!), 'bossAttack')).toHaveLength(1);
   });
-  it('main hồi sinh 50% ở prompt kế tiếp và nhả sát thương cất lúc đó', () => {
-    const { c, log } = mk(); c.add('A', 'main', 's', true); c.add('B', 'coder', 's', false); faintIt(c, 'A'); c.get('A')!.stored = 120;
-    tools(c, 'A', 5); expect(c.get('A')!.fainted).toBe(true); // main không hồi sinh bằng tool call
-    const o = c.onPrompt();
-    expect(c.get('A')!.fainted).toBe(false); expect(c.get('A')!.frac).toBe(0.5);
-    expect(log.boss).toEqual([{ amount: 120, id: 'A', kind: 'release' }]); expect(ev(o, 'revive')).toHaveLength(1);
+  it('tool call / lỗi không còn hồi sinh con đang gục; prompt cũng không', () => {
+    const { c } = mk(1, 0); c.add('A', 'main', 's', true); c.add('B', 'coder', 's', false); faintIt(c, 'B'); c.get('B')!.downUntil = 5000; faintIt(c, 'A'); c.get('A')!.downUntil = 5000;
+    tools(c, 'B', 20); c.onToolError('B', 0); c.onPrompt();
+    expect(c.get('B')!.fainted).toBe(true); expect(c.get('A')!.fainted).toBe(true);
   });
   it('kết thúc thành công khi còn sống: Charge = 30% sát thương đã gây', () => {
     const { c, log } = mk(); c.add('A', 'main', 's', true); c.add('B', 'coder', 's', false);
@@ -142,7 +145,7 @@ describe('gục / hồi sinh / kết thúc', () => {
   });
   it('hồi sinh xong rồi kết thúc: charge + sát thương cất đã giữ', () => {
     const { c, log } = mk(); c.add('A', 'main', 's', true); c.add('B', 'coder', 's', false);
-    c.credit('B', 100); faintIt(c, 'B'); c.get('B')!.stored = 25; tools(c, 'B', 5);
+    c.credit('B', 100); faintIt(c, 'B'); c.get('B')!.stored = 25; c.get('B')!.downUntil = 0; log.boss.length = 0; c.tick(); log.boss.length = 0; c.get('B')!.stored = 25;
     c.onFinish('B', true); expect(log.boss).toEqual([{ amount: 55, id: 'B', kind: 'charge' }]);
   });
   it('bị ngắt/thất bại: không charge, bỏ sát thương cất', () => {
@@ -154,28 +157,33 @@ describe('gục / hồi sinh / kết thúc', () => {
 });
 
 describe('cả sân gục (wipe)', () => {
-  it('main + subagent gục hết: boss hồi 15%, mọi con hồi 50%, main nhả sát thương cất, sub giữ', () => {
-    const { c, log } = mk(1, 1); log.bossHp = 500;
+  it('cả đội gục: boss hồi 15% MỘT lần, bộ đếm đòn đứng yên, boss không đánh; sau 5 s cả đội cùng đứng dậy và main nhả sát thương cất', () => {
+    const { c, log } = mk(1, 1); log.bossHp = 500; log.t = 1000;
     c.add('A', 'main', 's', true); c.add('B', 'coder', 's', false);
-    c.get('A')!.stored = 60; c.get('B')!.stored = 30; c.get('B')!.fainted = true; c.get('B')!.frac = 0;
+    c.get('A')!.stored = 60; c.get('B')!.stored = 30; c.get('B')!.fainted = true; c.get('B')!.frac = 0; c.get('B')!.downUntil = 3000;
     const r = c.attack(c.get('A')!); // đòn 100% HP làm gục A -> không còn ai sống
-    expect(ev(r, 'wipe')).toHaveLength(1);
-    expect(log.bossHp).toBeCloseTo(500 + 150 - 60);
+    expect(ev(r, 'wipe')).toHaveLength(1); expect(ev(r, 'wipe')[0].reviveMs).toBe(COMBAT.faintDownMs);
+    expect(log.bossHp).toBeCloseTo(500 + 150); expect(c.wiped).toBe(true);
+    const before = c.stats.attacks; for (let i = 0; i < 30; i++) c.onTool('A'); expect(c.toolCalls).toBe(0); expect(c.stats.attacks).toBe(before); // không tiến bộ đếm
+    expect(c.attack(null)).toEqual([]); expect(ev(c.afterLeave(), 'wipe')).toHaveLength(0); // không hồi boss lần hai
+    log.t = 1000 + COMBAT.faintDownMs - 1; expect(c.tick()).toEqual([]);
+    log.t = 1000 + COMBAT.faintDownMs; const o = c.tick();
+    expect(ev(o, 'revive')).toHaveLength(2); expect(c.wiped).toBe(false);
     for (const id of ['A', 'B']) { expect(c.get(id)!.fainted).toBe(false); expect(c.get(id)!.frac).toBe(0.5); }
-    expect(c.get('A')!.stored).toBe(0); expect(c.get('B')!.stored).toBe(30);
-    expect(log.boss).toEqual([{ amount: 60, id: 'A', kind: 'release' }]);
+    expect(log.boss.map((x) => [x.id, x.amount, x.kind]).sort()).toEqual([['A', 60, 'release'], ['B', 30, 'release']]);
   });
-  it('main đứng một mình gục: wipe ngay, hồi sinh tức thì, không lặp vô hạn', () => {
+  it('main đứng một mình gục: wipe, boss hồi 15%, nằm 5 s rồi đứng dậy; không lặp vô hạn', () => {
     const { c, log } = mk(1, 1); c.add('A', 'main', 's', true); c.get('A')!.stored = 10;
     const r = c.attack(null);
-    expect(ev(r, 'wipe')).toHaveLength(1); expect(ev(r, 'revive')).toHaveLength(1);
-    expect(c.get('A')!.fainted).toBe(false); expect(c.stats.wipes).toBe(1); expect(log.boss).toHaveLength(1);
+    expect(ev(r, 'wipe')).toHaveLength(1); expect(ev(r, 'revive')).toHaveLength(0);
+    expect(c.get('A')!.fainted).toBe(true); expect(c.stats.wipes).toBe(1); expect(log.boss).toHaveLength(0);
+    log.t = COMBAT.faintDownMs; const o = c.tick(); expect(ev(o, 'revive')).toHaveLength(1); expect(c.get('A')!.fainted).toBe(false); expect(log.boss).toHaveLength(1);
   });
-  it('subagent cuối rời sân khi những con còn lại đã gục -> wipe', () => {
+  it('subagent cuối rời sân khi những con còn lại đã gục -> wipe (một lần)', () => {
     const { c } = mk(); c.add('A', 'main', 's', true); c.add('B', 'coder', 's', false);
     c.get('A')!.fainted = true; c.get('A')!.frac = 0;
     c.onFinish('B', false); c.remove('B'); const o = c.afterLeave();
-    expect(ev(o, 'wipe')).toHaveLength(1); expect(c.get('A')!.fainted).toBe(false);
+    expect(ev(o, 'wipe')).toHaveLength(1); expect(c.get('A')!.fainted).toBe(true);
   });
 });
 
@@ -195,11 +203,13 @@ describe('Game: charge, M, catch-up', () => {
     };
     const ok = run(true);
     const ch = ok.out.find((e) => e.t === 'damage') as any;
-    expect(ch.kind).toBe('charge'); expect(ch.amount).toBeCloseTo(0.3 * ok.d1[0].amount, 6);
+    const total = ok.d1[0].amount / DRIP.skillShare; // 40% đánh ngay; 60% còn lại xả vào đòn kết
+    expect(ch.kind).toBe('charge'); expect(ch.amount).toBeCloseTo(0.3 * total + (1 - DRIP.skillShare) * total, 6);
     expect(ok.M1).toBe(ok.M0);
     expect(ok.out.map((e) => e.t)).toEqual(expect.arrayContaining(['cast', 'damage', 'leave']));
     const bad = run(false);
-    expect(bad.out.some((e) => e.t === 'damage')).toBe(false); expect(bad.out.some((e) => e.t === 'leave')).toBe(true);
+    expect(bad.out.some((e) => e.t === 'damage' && (e as any).kind === 'charge')).toBe(false); // không charge; chỉ tung nốt phần đòn thường còn lại
+    expect(bad.out.filter((e) => e.t === 'damage')).toHaveLength(1); expect(bad.out.some((e) => e.t === 'leave')).toBe(true);
   });
   it('Game: không hoạt động -> không có đòn boss; 6 tool call -> 1 đòn', () => {
     const g = new Game(null, 0, seededRng(2));
@@ -219,9 +229,9 @@ describe('Game: charge, M, catch-up', () => {
   it('hạ boss hồi 30% cho con sống, và sự kiện bossDead đi trước bossSpawn', () => {
     const g = new Game(null, 0, seededRng(2));
     g.ingest(A({ k: 'prompt' }), true); g.ingest(A({ k: 'tool', agent: null, cat: 'edit' }), true);
-    
+    g.boss!.hp = 10;
     const c = g.combat.get('main')!; c.frac = 0.4;
-    const out = g.ingest(use(null, 1e9, 5), true);
+    const out = g.ingest(use(null, 100, 5), true);
     const t = out.map((e) => e.t);
     expect(t.indexOf('bossDead')).toBeLessThan(t.indexOf('bossSpawn')); expect(t).toContain('heal');
     expect(c.frac).toBeCloseTo(0.7);

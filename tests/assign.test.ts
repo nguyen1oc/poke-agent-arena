@@ -117,7 +117,7 @@ describe('Arena: phát hiện agent và bắt đầu', () => {
     expect(ids).toEqual(expect.arrayContaining(['main', 'reviewer-x', 'plugin-agent', 'proj-agent', 'coder', 'general-purpose']));
     expect(ids).not.toContain('../../etc');
     const r = info.agents.find((x) => x.id === 'reviewer-x')!; expect(r.model).toBe('sonnet'); expect(r.source).toBe('user');
-    expect(info.agents.find((x) => x.id === 'coder')).toMatchObject({ used: true, line: 'chimchar', collapsed: false });
+    expect(info.agents.find((x) => x.id === 'coder')).toMatchObject({ used: true, line: null, collapsed: false }) // subagent chưa gán sẵn: chọn lúc xuất hiện;
     expect(info.agents.find((x) => x.id === 'general-purpose')).toMatchObject({ used: false, collapsed: true });
     const dump = JSON.stringify(info);
     expect(dump).not.toMatch(/SECRET-BODY|BÍ-MẬT/); expect(dump).not.toContain(claude); expect(dump).not.toContain(proj);
@@ -135,6 +135,7 @@ describe('Arena: phát hiện agent và bắt đầu', () => {
     expect(a.game.xp['main+charmander']).toBe(1);
     writeSub(dir, 'bbbbbbbb-2222', 'agent-eeee5555', 'brand-new-agent', [asstLine(clock + 6, 'z1', { output_tokens: 10 }, [toolUse('Read')])]);
     for (let i = 0; i < 6; i++) { clock += 1000; a.poll(); }
+    clock += 31000; a.poll(); // quá hạn chọn -> tự chọn và giữ làm gán
     expect(a.agentsInfo().agents.find((x) => x.id === 'brand-new-agent')?.line).toBeTruthy();
     a.assign('main', 'torchic'); a.stop();
     const j = JSON.parse(fs.readFileSync(st, 'utf8')); expect(j.game.assign.main).toBe('torchic'); expect(j.game.startTs).not.toBeNull();
