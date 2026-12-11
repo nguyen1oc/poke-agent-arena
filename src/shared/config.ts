@@ -162,10 +162,9 @@ export const dict = <T extends object>(o: T): T => Object.assign(Object.create(n
 export const DEFAULT_ASSIGN: Record<string, string> = dict({
   main: 'charmander', coder: 'chimchar', researcher: 'gastly', 'code-reviewer': 'mudkip', 'data-auditor': 'turtwig', 'ml-evaluator': 'squirtle', 'quick-writer': 'piplup',
 });
-export const AGENT_LABELS: Record<string, string> = dict({
-  main: 'Agent chính', coder: 'Coder', researcher: 'Nhà nghiên cứu', 'code-reviewer': 'Reviewer', 'data-auditor': 'Kiểm toán dữ liệu',
-  'ml-evaluator': 'Đánh giá ML', 'quick-writer': 'Người viết', 'web-fetch': 'Web fetch', 'general-purpose': 'Đa dụng',
-});
+/** Tên hiển thị của agent do giao diện đăng ký (song ngữ); mặc định trả nguyên id. */
+let labeler: (agent: string) => string = (a) => a;
+export const setAgentLabeler = (f: (agent: string) => string) => { labeler = f; };
 /** Agent dựng sẵn của Claude Code (thu gọn trong màn chọn nếu chưa từng dùng). */
 export const BUILTIN_AGENTS = ['general-purpose', 'Explore', 'Plan', 'statusline-setup', 'claude-code-guide', 'web-fetch'];
 
@@ -174,7 +173,7 @@ export const pairKey = (agent: string, line: string) => `${agent}+${line}`;
 export function splitKey(key: string): { agent: string; line: string } {
   const i = key.lastIndexOf('+'); return i < 0 ? { agent: key, line: 'bulbasaur' } : { agent: key.slice(0, i), line: key.slice(i + 1) };
 }
-export const agentLabel = (agent: string) => (Object.hasOwn(AGENT_LABELS, agent) ? AGENT_LABELS[agent] : agent);
+export const agentLabel = (agent: string) => labeler(agent);
 export const isLine = (l: unknown): l is string => typeof l === 'string' && Object.hasOwn(LINES, l);
 /** Thông tin hiển thị cho một cặp: nhãn = tên agent, hình/kỹ năng/màu = dòng Pokémon đang gán. */
 export function entryOf(key: string): RosterEntry {
@@ -350,7 +349,6 @@ export const BOSS_VIEW = {
 
 // ---------------- Chủ đề đấu trường (bảng màu pixel-art giới hạn cho mỗi chủ đề) ----------------
 export interface Theme {
-  name: string;
   sky: string[];                 // dải màu bầu trời từ trên xuống (7 màu, có dither giữa các dải)
   skyKind: 'storm' | 'fire' | 'sea' | 'space' | 'sky' | 'shadow'; // kiểu chi tiết vẽ trên trời
   floor: { a: string; b: string; edge: string; crack: string; rune: string; glow: string };
@@ -363,7 +361,6 @@ export interface Theme {
 }
 export const THEMES: Record<ThemeId, Theme> = {
   storm: {
-    name: 'Bão tuyết',
     sky: ['#0d1430', '#18274f', '#26407a', '#3f64a8', '#6f95c8', '#a9c6e0', '#d6e4ee'], skyKind: 'storm',
     floor: { a: '#4a5f86', b: '#566d96', edge: '#2a3858', crack: '#33466b', rune: '#a8e8ff', glow: '#e8f8ff' },
     cliff: ['#7a93b8', '#566d96', '#33466b'],
@@ -372,7 +369,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     props: ['spike', 'pillar', 'crystal', 'rock'], ambient: 'snow', ambientColor: '#f4fbff',
   },
   fire: {
-    name: 'Núi lửa',
     sky: ['#1a0a14', '#3a1220', '#6a1c1c', '#a8321c', '#d8641c', '#f0a028', '#f8d868'], skyKind: 'fire',
     floor: { a: '#4a3038', b: '#583a42', edge: '#24141c', crack: '#ff7a2a', rune: '#ffb030', glow: '#ffe070' },
     cliff: ['#6a4448', '#4a2c34', '#2a181e'],
@@ -381,7 +377,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     props: ['torch', 'rock', 'pillar', 'spike'], ambient: 'ember', ambientColor: '#ffb040',
   },
   sea: {
-    name: 'Biển sâu',
     sky: ['#06182e', '#0c2c52', '#12487a', '#1c68a0', '#3c90c4', '#78bede', '#bfe6ee'], skyKind: 'sea',
     floor: { a: '#3a6a7a', b: '#467c8c', edge: '#1c3a4a', crack: '#2a5666', rune: '#8ff0ff', glow: '#d8ffff' },
     cliff: ['#5a8a94', '#3a6a7a', '#1c3a4a'],
@@ -390,7 +385,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     props: ['coral', 'pillar', 'rock', 'crystal'], ambient: 'bubble', ambientColor: '#d8f8ff',
   },
   psychic: {
-    name: 'Vũ trụ tâm linh',
     sky: ['#06041a', '#0e0a2e', '#1a1048', '#2a1a68', '#40288a', '#6a3aa8', '#9a5ac4'], skyKind: 'space',
     floor: { a: '#3a3060', b: '#463a74', edge: '#1a1434', crack: '#2a2250', rune: '#ff8ae0', glow: '#ffd0f4' },
     cliff: ['#5a4a8a', '#3a3060', '#1a1434'],
@@ -399,7 +393,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     props: ['crystal', 'pillar', 'rock', 'torch'], ambient: 'star', ambientColor: '#ffe8ff',
   },
   sky: {
-    name: 'Thiên đình',
     sky: ['#3a64b8', '#5a8ad0', '#7eaee4', '#a6cef0', '#cce4f8', '#f0e8c8', '#ffe8a0'], skyKind: 'sky',
     floor: { a: '#9a9ab0', b: '#a8a8bc', edge: '#5a5a78', crack: '#7a7a98', rune: '#ffd048', glow: '#fff4b8' },
     cliff: ['#c8c8d8', '#9a9ab0', '#5a5a78'],
@@ -408,7 +401,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     props: ['pillar', 'cloud', 'crystal', 'torch'], ambient: 'feather', ambientColor: '#ffffff',
   },
   shadow: {
-    name: 'Bóng tối',
     sky: ['#04030a', '#0a0814', '#140e26', '#201838', '#30244e', '#463468', '#5e4a84'], skyKind: 'shadow',
     floor: { a: '#34303e', b: '#3e3a4a', edge: '#16141e', crack: '#221e2c', rune: '#b04aff', glow: '#e0a8ff' },
     cliff: ['#4a4658', '#34303e', '#16141e'],
@@ -421,10 +413,10 @@ export const THEMES: Record<ThemeId, Theme> = {
 // ---------------- Chất lượng đồ họa ----------------
 export type QualityId = 'low' | 'medium' | 'high';
 export const QUALITY_DEFAULT: QualityId = 'medium'; // mặc định Medium (iGPU), tự hạ nếu fps thấp
-export const QUALITY: Record<QualityId, { label: string; desc: string; bloom: boolean; ambient: number; props: number; waterAnim: boolean; particles: number }> = {
-  low:    { label: 'Thấp',  desc: 'Không phát sáng, ít hạt, ít đồ trang trí, nước đứng yên. Nhẹ nhất.', bloom: false, ambient: 0.35, props: 0.6, waterAnim: false, particles: 0.5 },
-  medium: { label: 'Vừa',   desc: 'Có phát sáng và nước chuyển động, hạt 80%.', bloom: true,  ambient: 0.7,  props: 1.0, waterAnim: true,  particles: 0.8 },
-  high:   { label: 'Cao',   desc: 'Đủ hiệu ứng: phát sáng, hạt 100%, ánh sáng đầy đủ.', bloom: true,  ambient: 1.0,  props: 1.0, waterAnim: true,  particles: 1.0 },
+export const QUALITY: Record<QualityId, { bloom: boolean; ambient: number; props: number; waterAnim: boolean; particles: number }> = {
+  low:    { bloom: false, ambient: 0.35, props: 0.6, waterAnim: false, particles: 0.5 },
+  medium: { bloom: true,  ambient: 0.7,  props: 1.0, waterAnim: true,  particles: 0.8 },
+  high:   { bloom: true,  ambient: 1.0,  props: 1.0, waterAnim: true,  particles: 1.0 },
 };
 export const PERF = { minFps: 24, windowSec: 3, strikes: 2 }; // dưới minFps trong 2 cửa sổ liên tiếp thì tự hạ một mức
 export const PIXEL = { targetRows: 400, spriteWorldPx: 0.11 }; // ~270 hàng pixel nội bộ; 1 pixel sprite = 1 pixel nội bộ

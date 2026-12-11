@@ -12,7 +12,7 @@ import { fileKey } from './paths';
 import { openRegular, readHead } from './safefs';
 import { LineReader, MergedLines, scanPending, tailOf, type RLine } from './replaysource';
 import { acquireLock, loadState, saveState, type Lock, type StateFile } from './statefile';
-import type { Activity, GameEvent } from '../src/shared/types';
+import type { Activity, GameEvent, NoticePart } from '../src/shared/types';
 import { parseLine, parseTs, type FileCtx } from './parser';
 
 interface FileState extends FileCtx {
@@ -46,7 +46,7 @@ export class Arena {
   stats = { linesParsed: 0, filesTracked: 0 };
   private detected: Detected[] = [];
   /** Thông báo cho người dùng (state hỏng, bản mới hơn...). */
-  notice: string | null = null; private readOnly = false; private lock: Lock | null = null; private usageSaved: Record<string, [string, number, number, number, number][]> = {};
+  notice: NoticePart[] | null = null; private readOnly = false; private lock: Lock | null = null; private usageSaved: Record<string, [string, number, number, number, number][]> = {};
   /** Khóa độc quyền theo file state; false = bản khác đang chạy (không lưu, không mở gì). */
   acquire(): { ok: boolean; pid?: number } { this.lock = acquireLock(this.opts.stateFile); return { ok: this.lock.ok, pid: this.lock.pid }; }
   private seenTypes = new Set<string>();

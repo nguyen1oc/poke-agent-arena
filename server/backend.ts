@@ -1,4 +1,5 @@
 // Lõi phía "máy chủ" độc lập kênh truyền: dùng chung cho Electron (IPC) và chế độ dev/test (HTTP+WS loopback).
+import { tr } from './lang';
 import os from 'node:os';
 import path from 'node:path';
 import { REPLAY, SERVER } from '../src/shared/config';
@@ -26,7 +27,7 @@ export class Backend {
   /** false = bản khác đang chạy trên cùng file lưu (không đọc, không lưu, không mở gì). */
   start(): boolean {
     const l = this.arena.acquire();
-    if (!l.ok) { this.lockMessage = 'Poke Agent Arena đang chạy ở một cửa sổ khác' + (l.pid ? ` (pid ${l.pid})` : '') + ' trên cùng file lưu. Hãy dùng cửa sổ đó (hoặc đóng nó) rồi chạy lại. Bản này thoát mà không lưu gì.'; return false; }
+    if (!l.ok) { this.lockMessage = tr('Poke Agent Arena đang chạy ở một cửa sổ khác', 'Poke Agent Arena is already running in another window') + (l.pid ? ` (pid ${l.pid})` : '') + tr(' trên cùng file lưu. Hãy dùng cửa sổ đó (hoặc đóng nó) rồi chạy lại. Bản này thoát mà không lưu gì.', ' on the same save file. Use that window (or close it) and run again. This copy exits without saving anything.'); return false; }
     this.arena.init(); this.iv = setInterval(() => { try { this.arena.poll(); } catch { /* giữ chạy */ } }, SERVER.pollMs); this.iv2 = setInterval(() => { try { this.arena.fast(); } catch { /* giữ chạy */ } }, 250); this.iv3 = setInterval(() => { try { this.arena.replayTick(); } catch { /* giữ chạy */ } }, REPLAY.tickMs); return true;
   }
   stop() { if (this.iv) clearInterval(this.iv); this.iv = null; if (this.iv2) clearInterval(this.iv2); this.iv2 = null; if (this.iv3) clearInterval(this.iv3); this.iv3 = null; this.arena.stop(); }
@@ -35,7 +36,7 @@ export class Backend {
   /** Thực thi một lệnh từ giao diện. Đầu vào luôn được kiểm tra; trả {ok, ...}. */
   exec(raw: unknown): { ok: boolean; error?: string; [k: string]: unknown } {
     const cmd = parseCmd(raw);
-    if (!cmd) return { ok: false, error: 'lệnh không hợp lệ' };
+    if (!cmd) return { ok: false, error: 'invalid command' };
     if (cmd.c === 'replay') return { ok: this.arena.replayCmd(cmd.op, cmd.v), ...this.arena.agentsInfo() };
     if (cmd.c === 'agents') return { ok: true, ...this.arena.agentsInfo() };
     if (cmd.c === 'assign') { this.arena.assign(cmd.agent, cmd.line); return { ok: true, ...this.arena.agentsInfo() }; }
