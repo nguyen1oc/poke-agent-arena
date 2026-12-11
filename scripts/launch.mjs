@@ -14,12 +14,21 @@ const run = (cmd, args, opt = {}) => spawnSync(cmd, args, { cwd: ROOT, stdio: 'i
 const npm = isWin ? 'npm.cmd' : 'npm';
 const forceFallback = process.argv.includes('--window-fallback') || process.env.ARENA_FORCE_FALLBACK === '1';
 
-if (Number(process.versions.node.split('.')[0]) < 20) fail(`Cần Node.js 20 trở lên (đang là ${process.versions.node}). Tải tại https://nodejs.org`);
+if (Number(process.versions.node.split('.')[0]) < 22) fail(`Cần Node.js 22 trở lên (đang là ${process.versions.node}). Tải tại https://nodejs.org`);
 
-// 1. thư viện
+// 1. thư viện: có package-lock.json khớp package.json thì dùng `npm ci` (đúng phiên bản đã khóa), không thì `npm install`
+const lockMatches = () => {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')), lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')), root = lock.packages?.[''];
+    if (!root) return false;
+    const same = (a = {}, b = {}) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+    return same(pkg.dependencies, root.dependencies) && same(pkg.devDependencies, root.devDependencies);
+  } catch { return false; }
+};
 if (!fs.existsSync(path.join(ROOT, 'node_modules', 'vite'))) {
-  say('Lần đầu chạy: đang cài thư viện (npm install)...');
-  if (run(npm, ['install']).status !== 0) fail('npm install thất bại. Kiểm tra kết nối mạng rồi chạy lại.');
+  const useCi = lockMatches();
+  say(`Lần đầu chạy: đang cài thư viện (${useCi ? 'npm ci, đúng phiên bản trong package-lock.json' : 'npm install'})...`);
+  if (run(npm, [useCi ? 'ci' : 'install']).status !== 0) fail(`${useCi ? 'npm ci' : 'npm install'} thất bại. Kiểm tra kết nối mạng rồi chạy lại.`);
 }
 // 2. sprite và chân dung (không nằm trong kho mã nguồn)
 const countDirs = (sub, file) => { try { return fs.readdirSync(path.join(ROOT, 'public', sub)).filter((d) => fs.existsSync(path.join(ROOT, 'public', sub, d, file))).length; } catch { return 0; } };
@@ -31,10 +40,15 @@ if (countDirs('sprites', 'anim.json') < NEED || countDirs('portraits', 'Normal.p
     console.error('[poke-arena] CẢNH BÁO: không tải đủ hình (có thể đang offline). Hãy kết nối mạng rồi chạy lại; game vẫn mở nhưng thiếu hình Pokémon.');
   }
 }
+// 2b. nhạc nền CC0 (không bắt buộc: offline thì game dùng nhạc 8-bit tự sinh)
+if (!fs.existsSync(path.join(ROOT, 'public', 'music', 'manifest.json'))) {
+  say('Đang tải nhạc nền CC0 từ OpenGameArt (một lần; bỏ qua nếu offline)...');
+  run(process.execPath, ['scripts/fetch-music.mjs']);
+}
 // 3. build khi thiếu hoặc mã nguồn mới hơn
 const newest = (dir) => { let m = 0; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else m = Math.max(m, fs.statSync(p).mtimeMs); } }; try { walk(dir); } catch { /* chưa có */ } return m; };
 const mt = (f) => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } };
-const srcM = Math.max(newest(path.join(ROOT, 'src')), newest(path.join(ROOT, 'server')), newest(path.join(ROOT, 'electron')), mt(path.join(ROOT, 'package.json')));
+const srcM = Math.max(newest(path.join(ROOT, 'src')), newest(path.join(ROOT, 'server')), newest(path.join(ROOT, 'electron')), mt(path.join(ROOT, 'package.json')), mt(path.join(ROOT, 'vite.config.ts')), mt(path.join(ROOT, 'index.html')), newest(path.join(ROOT, 'public'))); // tài nguyên public (sprite tải sau lần build đầu) hoặc cấu hình vite mới hơn dist thì build lại
 if (mt(path.join(ROOT, 'dist', 'index.html')) < srcM || mt(path.join(ROOT, 'dist-electron', 'main.cjs')) < srcM) {
   say('Đang build giao diện...');
   if (run(process.execPath, [path.join('node_modules', 'vite', 'bin', 'vite.js'), 'build']).status !== 0) fail('build giao diện thất bại.');
@@ -42,10 +56,16 @@ if (mt(path.join(ROOT, 'dist', 'index.html')) < srcM || mt(path.join(ROOT, 'dist
 }
 
 let child = null;
-const stopAll = () => { try { child?.kill(isWin ? undefined : 'SIGTERM'); } catch { /* đã thoát */ } };
-process.on('SIGINT', () => { stopAll(); setTimeout(() => process.exit(130), 300); });
-process.on('SIGTERM', () => { stopAll(); setTimeout(() => process.exit(143), 300); });
-process.on('exit', stopAll);
+// Dừng êm: server nhận tin 'stop' qua IPC (Windows không có SIGTERM, kill() là TerminateProcess nên không kịp lưu); Electron tự lưu khi thoát.
+let stopping = false;
+const stopAll = () => {
+  if (stopping || !child) return; stopping = true;
+  try { if (child.connected) child.send('stop'); else if (!isWin) child.kill('SIGTERM'); } catch { /* đã thoát */ }
+  setTimeout(() => { try { child?.kill(); } catch { /* đã thoát */ } }, 5000).unref();
+};
+process.on('SIGINT', () => { stopAll(); setTimeout(() => process.exit(130), 6000).unref(); if (!child) process.exit(130); });
+process.on('SIGTERM', () => { stopAll(); setTimeout(() => process.exit(143), 6000).unref(); if (!child) process.exit(143); });
+process.on('exit', () => { try { child?.kill(); } catch { /* đã thoát */ } });
 
 /** Linux: sandbox Chromium cần SUID root hoặc user namespace không bị hạn chế. Không dùng --no-sandbox, không sudo. */
 function linuxSandboxBlocked(exe) {
@@ -59,8 +79,8 @@ function linuxSandboxBlocked(exe) {
 }
 function startFallback(reason) {
   say(`Dùng chế độ cửa sổ dự phòng (${reason}): server loopback cổng ngẫu nhiên + cửa sổ Chrome/Edge riêng.`);
-  const tsx = path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs');
-  child = spawn(process.execPath, [tsx, 'server/index.ts'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, PORT: '0', ARENA_OPEN: '1' } });
+  // chạy node trực tiếp (--import tsx) để không có tiến trình trung gian bị bỏ mồ côi
+  child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { cwd: ROOT, stdio: ['inherit', 'inherit', 'inherit', 'ipc'], env: { ...process.env, PORT: '0', ARENA_OPEN: '1' } });
   child.on('exit', (code) => process.exit(code ?? 0));
 }
 function startElectron() {
