@@ -1,10 +1,12 @@
 // Ứng dụng desktop (Electron): theo dõi transcript + lưu state ở tiến trình chính, cửa sổ nhận dữ liệu giới hạn qua IPC.
 // Không mở cổng mạng. Đóng cửa sổ hoặc Ctrl+C là dừng hết.
-import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Backend } from '../server/backend';
+import { staticPath } from '../server/static';
+import { musicDir, userMusicRoute } from '../server/usermusic';
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -21,11 +23,11 @@ let win: BrowserWindow | null = null;
 let backend: Backend | null = null;
 
 function serveFile(url: string): Response {
-  let p: string;
-  try { p = decodeURIComponent(new URL(url).pathname); } catch { return new Response('bad request', { status: 400 }); }
-  if (p === '/' || p === '') p = '/index.html';
-  const file = path.normalize(path.join(DIST, p));
-  if (!file.startsWith(DIST + path.sep)) return new Response('forbidden', { status: 403 });
+  const um = /^\/user-music\/([a-z]{1,8})$/.exec(new URL(url).pathname);
+  if (um) { const r = userMusicRoute(musicDir(ROOT), um[1]); if (r) return new Response(typeof r.body === 'string' ? r.body : new Uint8Array(r.body), { status: r.status, headers: { 'Content-Type': r.type, 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff' } }); }
+  const file = staticPath(DIST, new URL(url).pathname);
+  if (file === 400) return new Response('bad request', { status: 400 });
+  if (file === 403) return new Response('forbidden', { status: 403 });
   let data: Buffer; try { data = fs.readFileSync(file); } catch { return new Response('not found', { status: 404 }); }
   return new Response(new Uint8Array(data), { status: 200, headers: { 'Content-Type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff' } });
 }
@@ -59,7 +61,9 @@ else {
     void net; void pathToFileURL;
 
     backend = new Backend({ root: ROOT });
-    backend.start();
+    if (!backend.start()) { // bản khác đang dùng file lưu: báo bằng tiếng Việt, thoát, không lưu, không mở cửa sổ
+      dialog.showErrorBox('Poke Agent Arena', backend.lockMessage); backend = null; app.exit(3); return;
+    }
     const trusted = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => !!e.senderFrame && e.senderFrame.url.startsWith(ORIGIN + '/');
     ipcMain.handle('arena:cmd', (e, raw) => (trusted(e) ? backend!.exec(raw) : { ok: false, error: 'không tin cậy' }));
     ipcMain.on('arena:ready', (e) => { if (trusted(e) && win) { win.webContents.send('arena:status', true); win.webContents.send('arena:events', [backend!.snapshot()]); } });
@@ -69,4 +73,5 @@ else {
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => { backend?.stop(); backend = null; });
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => app.quit());
+  for (const ev of ['uncaughtException', 'unhandledRejection'] as const) process.on(ev, () => { try { backend?.stop(); } catch { /* */ } app.exit(1); });
 }

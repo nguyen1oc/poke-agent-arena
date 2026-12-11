@@ -39,9 +39,10 @@ export function parseLine(line: string, ctx: FileCtx, fallbackTs: number): Parse
       const prev = ctx.usageSeen.get(m.id) ?? { i: 0, o: 0, cc: 0, cr: 0 };
       // cùng message.id lặp trên nhiều dòng: chỉ tính phần tăng thêm
       const d = { i: Math.max(0, cur.i - prev.i), o: Math.max(0, cur.o - prev.o), cc: Math.max(0, cur.cc - prev.cc), cr: Math.max(0, cur.cr - prev.cr) };
+      ctx.usageSeen.delete(m.id); // đưa lên cuối (mới nhất) để chỉ lưu vài message gần nhất
       ctx.usageSeen.set(m.id, { i: Math.max(prev.i, cur.i), o: Math.max(prev.o, cur.o), cc: Math.max(prev.cc, cur.cc), cr: Math.max(prev.cr, cur.cr) });
       if (ctx.usageSeen.size > 5000) ctx.usageSeen.delete(ctx.usageSeen.keys().next().value!);
-      if (d.i || d.o || d.cc || d.cr) res.events.push({ k: 'usage', session, agent, ts, input: d.i, output: d.o, cacheCreate: d.cc, cacheRead: d.cr });
+      if (d.i || d.o || d.cc || d.cr) res.events.push({ k: 'usage', session, agent, ts, input: d.i, output: d.o, cacheCreate: d.cc, cacheRead: d.cr, totInput: Math.max(prev.i, cur.i), totOutput: Math.max(prev.o, cur.o), totCacheCreate: Math.max(prev.cc, cur.cc) });
     }
     if (Array.isArray(m.content)) {
       for (const b of m.content) {

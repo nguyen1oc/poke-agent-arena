@@ -17,7 +17,7 @@ export function readFileSetting(projectRoot: string): string | null {
     return j && typeof j.claudeDir === 'string' && j.claudeDir.length < 400 ? j.claudeDir : null;
   } catch { return null; }
 }
-export const defaultClaudeDir = (projectRoot: string) => resolveClaudeDir(process.env, os.homedir(), nodePath, readFileSetting(projectRoot));
+export const defaultClaudeDir = (projectRoot: string, env: Record<string, string | undefined> = process.env) => resolveClaudeDir(env, os.homedir(), nodePath, readFileSetting(projectRoot));
 
 /** Khóa so sánh đường dẫn: Windows không phân biệt hoa thường và dùng cả \ lẫn /. */
 export function fileKey(p: string, platform: string = process.platform): string {
