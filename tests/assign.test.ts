@@ -42,6 +42,7 @@ describe('gán Pokémon cho agent: XP theo cặp', () => {
     const before = xp(g, 'coder+chimchar');
     const d = g.ingest(ev({ k: 'usage', session: 's', agent: 'agent-a1', ts: 2, input: 0, output: 500, cacheCreate: 0, cacheRead: 0 }), true).find((e) => e.t === 'damage') as any;
     expect(d.key).toBe('coder+chimchar'); expect(xp(g, 'coder+chimchar')).toBe(before);
+    g.ingest(ev({ k: 'agentEnd', session: 's', agent: 'agent-a1', ts: 2.5, completed: true }), true);
     const o2 = g.ingest(ev({ k: 'agentStart', session: 's', agent: 'agent-a2', agentType: 'coder', ts: 3 }), true);
     expect(o2.filter((e) => e.t === 'summon').map((e: any) => e.key)).toContain('coder+totodile');
     expect(xp(g, 'coder+totodile')).toBeGreaterThanOrEqual(5); // +5 khi gọi, vào cặp đang gán

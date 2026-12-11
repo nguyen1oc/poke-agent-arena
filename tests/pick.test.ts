@@ -48,9 +48,11 @@ describe('chọn Pokémon khi subagent xuất hiện', () => {
     expect(pend.map((c: any) => c.agent).sort()).toEqual(['coder', 'coder', 'researcher']);
     expect(new Set(pend.map((c: any) => c.agent)).size).toBe(2); // 2 câu hỏi
     const o = g.setAssign('coder', 'piplup');
-    expect(of(o, 'resolve')[0].ids.length).toBe(2);
+    const rs = of(o, 'resolve'); expect(rs.flatMap((r) => r.ids).length).toBe(2); expect(new Set(rs.map((r) => r.key)).size).toBe(2); // con thứ hai nhận Pokémon khác
+    expect(rs[0]).toMatchObject({ key: 'coder+piplup' });
     expect((g.snapshot() as any).creatures.filter((c: any) => c.pending).map((c: any) => c.agent)).toEqual(['researcher']);
-    expect(xp(g, 'coder+piplup')).toBe(2 * XP.perSubagentInvocation);
+    expect(xp(g, 'coder+piplup')).toBe(XP.perSubagentInvocation);
+    expect(rs.reduce((a, r) => a + xp(g, r.key), 0)).toBe(2 * XP.perSubagentInvocation); // mỗi con +5 vào đúng cặp của nó
   });
   it('hết 30 giây: tự chọn và giữ làm gán; chưa đủ giờ thì chưa', () => {
     const { g, adv } = mkGame(() => 0.1);
@@ -104,7 +106,7 @@ describe('chọn Pokémon khi subagent xuất hiện', () => {
     const { g } = mkGame(() => 0.5);
     for (let i = 1; i <= 5; i++) start(g, i, 'coder'); g.setAssign('coder', 'torchic');
     const six = of(start(g, 6, 'coder'), 'summon').find((e) => !e.main)!;
-    expect(six.key).toBe('coder+torchic'); // đã có gán -> dùng gán dù trên 5 con
+    expect(six.key).not.toBe('coder+torchic'); // đã có con cùng loại trên sân -> Pokémon khác (gán nhớ vẫn là torchic)
     const seven = of(start(g, 7, 'planner'), 'summon').find((e) => !e.main)!;
     expect(seven.pending).toBeUndefined(); expect(g.assign.planner).toBeUndefined();
     expect(g.assign.coder).toBe('torchic');

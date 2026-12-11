@@ -19,7 +19,7 @@ function firstRun(dir: string) {
   return st;
 }
 /** Công việc lúc vắng mặt: nhiều phiên xen kẽ, subagent xong (Charge), nhiều boss. */
-function history(dir: string, o: { msgs?: number; sessions?: number; sub?: boolean } = {}) {
+function history(dir: string, o: { msgs?: number; sessions?: number; sub?: boolean; overlap?: boolean } = {}) {
   const msgs = o.msgs ?? 260, S = o.sessions ?? 3;
   const mainL: string[][] = Array.from({ length: S }, () => []);
   let t = BASE + 3600_000, id = 0;
@@ -33,8 +33,8 @@ function history(dir: string, o: { msgs?: number; sessions?: number; sub?: boole
   mainL.forEach((l, s) => writeMain(dir, `ses${s}0000-aaaa-bbbb`, l, false));
   if (o.sub !== false) {
     for (let k = 0; k < 4; k++) {
-      const t0 = BASE + 3600_000 + k * 400_000;
-      writeSub(dir, 'ses00000-aaaa-bbbb', 'agent-sub' + k + '0000', k % 2 ? 'researcher' : 'coder', [
+      const t0 = BASE + 3600_000 + k * (o.overlap ? 2000 : 400_000);
+      writeSub(dir, o.overlap && k >= 2 ? 'ses10000-aaaa-bbbb' : 'ses00000-aaaa-bbbb', 'agent-sub' + k + '0000', o.overlap ? 'coder' : k % 2 ? 'researcher' : 'coder', [
         asstLine(t0, 'sa' + k, { output_tokens: 3000 }, [toolUse('Read')]), asstLine(t0 + 5000, 'sb' + k, { output_tokens: 4000 }, [toolUse('Edit')]),
         asstLine(t0 + 9000, 'sc' + k, { output_tokens: 500 }, [{ type: 'text', text: 'x' }], 'end_turn')]);
     }
@@ -82,6 +82,20 @@ describe('chiếu lại: tổng bằng nhau giữa chiếu, tua và dừng-rồi
     let now = clock; for (let i = 0; i < 60 && C.replaying; i++) { clock = now; C.replayTick(now); now += 100; if (i % 20 === 19) clock += 15_000; } // thời gian trôi: save() định kỳ chạy
     expect(C.replaying).toBe(true); // bỏ C (không gọi stop): coi như tiến trình bị giết; file state là lần save() gần nhất
     const D = mkArena(dir, st); D.init(); run(D, 'replay'); expect(snap(D.game, D)).toEqual(ref); D.stop();
+  });
+});
+
+describe('chiếu lại với subagent cùng loại chạy chồng nhau (nhiều phiên): không trùng Pokémon, tổng bằng nhau', () => {
+  it('chiếu == tua == dừng giữa chừng rồi mở lại; mỗi con một Pokémon khác nhau', () => {
+    const dir = tmpDir(); const st0 = firstRun(dir); history(dir, { msgs: 120, overlap: true });
+    const mk1 = (name: string) => { const f = path.join(tmpDir(), name); fs.copyFileSync(st0, f); return f; };
+    const A = mkArena(dir, mk1('a.json')); A.init(); run(A, 'replay'); const ref = snap(A.game, A);
+    const coderPairs = Object.keys(ref.xp).filter((k) => k.startsWith('coder+')); expect(coderPairs.length).toBeGreaterThanOrEqual(3); A.stop(); // 4 con coder -> 4 cặp khác nhau (nếu có XP)
+    const B = mkArena(dir, mk1('b.json')); B.init(); run(B, 'skip'); expect(snap(B.game, B)).toEqual(ref); B.stop();
+    for (const stop of [2, 7, 30]) {
+      const f = mk1(`c${stop}.json`); const C = mkArena(dir, f); C.init(); run(C, 'replay', stop); C.stop();
+      const C2 = mkArena(dir, f); C2.init(); run(C2, 'replay'); expect(snap(C2.game, C2)).toEqual(ref); C2.stop();
+    }
   });
 });
 

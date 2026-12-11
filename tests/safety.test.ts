@@ -21,17 +21,17 @@ describe('1. file state: hỏng/mới hơn/sao lưu', () => {
   it('JSON hỏng: dời sang corrupt, không xóa, thông báo tiếng Việt', () => {
     const d = tmpDir(), f = path.join(d, 'state.json'); fs.writeFileSync(f, '{oops');
     const r = loadState(f, 123);
-    expect(r.state).toBeNull(); expect(r.notice).toMatch(/hỏng/); expect(r.readOnly).toBe(false);
+    expect(r.state).toBeNull(); expect(r.notice?.[0].code).toBe('corrupt'); expect(r.readOnly).toBe(false);
     expect(files(d)).toEqual(['state.corrupt-123.json']); expect(fs.readFileSync(path.join(d, 'state.corrupt-123.json'), 'utf8')).toBe('{oops');
   });
   it('hỏng + có .bak hợp lệ: khôi phục từ .bak', () => {
     const d = tmpDir(), f = path.join(d, 'state.json');
     fs.writeFileSync(f + '.bak', JSON.stringify(body({ xp: { 'coder+treecko': 50 } }))); fs.writeFileSync(f, 'rác');
-    const r = loadState(f, 5); expect(r.state?.game.xp['coder+treecko']).toBe(50); expect(r.notice).toMatch(/sao lưu/);
+    const r = loadState(f, 5); expect(r.state?.game.xp['coder+treecko']).toBe(50); expect(r.notice?.some((n) => n.code === 'restored')).toBe(true);
   });
   it('phiên bản mới hơn: không đụng, không ghi (readOnly)', () => {
     const d = tmpDir(), f = path.join(d, 'state.json'); const txt = JSON.stringify({ version: 9, game: {}, offsets: {} }); fs.writeFileSync(f, txt);
-    const r = loadState(f); expect(r.readOnly).toBe(true); expect(r.notice).toMatch(/mới hơn/);
+    const r = loadState(f); expect(r.readOnly).toBe(true); expect(r.notice?.[0].code).toBe('newer');
     expect(files(d)).toEqual(['state.json']);
     const a = new Arena({ autoStart: true, dir: path.join(d, 'none'), stateFile: f }); a.init(); a.save(true); a.stop();
     expect(fs.readFileSync(f, 'utf8')).toBe(txt);
@@ -54,10 +54,10 @@ describe('1. file state: hỏng/mới hơn/sao lưu', () => {
 });
 
 describe('1b. thông báo tới cửa sổ', () => {
-  it('state hỏng: snapshot mang notice tiếng Việt, state sạch không có', () => {
+  it('state hỏng: snapshot mang notice (mã + giá trị), state sạch không có', () => {
     const d = tmpDir(), f = path.join(d, 'state.json'); fs.writeFileSync(f, '{oops');
     const a = new Arena({ autoStart: true, dir: path.join(d, 'x'), stateFile: f }); a.init();
-    expect((a.snapshot() as any).notice).toMatch(/hỏng/); a.stop();
+    expect((a.snapshot() as any).notice[0].code).toBe('corrupt'); a.stop();
     const f2 = path.join(d, 'ok.json'); const b = new Arena({ autoStart: true, dir: path.join(d, 'x'), stateFile: f2 }); b.init();
     expect((b.snapshot() as any).notice).toBeUndefined(); b.stop();
   });

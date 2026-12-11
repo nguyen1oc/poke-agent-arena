@@ -49,7 +49,7 @@ describe('tên agent trùng thuộc tính của Object.prototype', () => {
     const g = new Game(s, 0);
     expect(Object.keys(g.xp).sort()).toEqual(['coder+chimchar', 'main+charmander']);
     expect(g.assign.coder).toBeUndefined(); expect(g.assign.other).toBe('chimchar');
-    expect(validateState({ version: 1, game: { ...base, assign: { coder: 'constructor' } }, offsets: {} })).toMatch(/assign/);
+    expect(validateState({ version: 1, game: { ...base, assign: { coder: 'constructor' } }, offsets: {} })).toMatch(/badAssign/);
   });
   it('tên agent được thoát HTML ở giao diện', () => {
     expect(esc('<img src=x onerror=alert(1)>"\'&')).toBe('&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;');
