@@ -1,5 +1,6 @@
 // Màn chọn Pokémon cho từng agent (kiểu hộp thoại PMD, tiếng Việt). Gọi backend qua Transport.
 import { LINES, LINE_ORDER, XP, agentLabel, pairKey, type Element } from '../shared/config';
+import { esc } from './esc';
 import type { XpInfo } from '../shared/types';
 import { EL_VI } from './pxui';
 import { ELEMENT_COLORS } from '../shared/config';
@@ -8,26 +9,42 @@ import type { AgentInfo, Transport } from './transport';
 const SRC_VI: Record<string, string> = { main: 'Agent chính', user: 'của bạn', plugin: 'plugin', project: 'dự án', builtin: 'dựng sẵn', seen: 'đã dùng' };
 const pad = (n: number) => String(n).padStart(4, '0');
 
-/** Hoạt ảnh Idle của một dạng, vẽ lên canvas bằng nearest (pixel sắc). */
+/** Ô xem trước cố định cho MỌI dạng (đơn vị pixel sprite): bao đủ dạng lớn nhất (32x38 pixel nhìn thấy), chân đứng trên một đường nền chung. */
+export const CELL_W = 44, CELL_H = 48, BASE_Y = 45;
+/** Hoạt ảnh Idle của một dạng, vẽ lên canvas bằng nearest (pixel sắc). Khung bao tính trên MỌI khung hướng 0 nên không rung giữa các khung;
+ *  căn giữa theo chiều ngang, chân (trung vị đáy các khung) chạm đường nền chung, cùng tỉ lệ nguyên cho mọi dạng. */
 class Preview {
-  private timer = 0;
-  constructor(readonly canvas: HTMLCanvasElement, dex: number, private scale: number) {
-    this.canvas.style.imageRendering = 'pixelated';
+  private timer = 0; private dead = false;
+  constructor(readonly canvas: HTMLCanvasElement, dex: number, scale: number) {
+    this.canvas.style.imageRendering = 'pixelated'; this.canvas.width = CELL_W; this.canvas.height = CELL_H;
+    this.canvas.style.width = CELL_W * scale + 'px'; this.canvas.style.height = CELL_H * scale + 'px';
     void this.start(dex);
   }
   private async start(dex: number) {
     try {
       const j = await (await fetch(`/sprites/${pad(dex)}/anim.json`)).json(); const d = j.anims.Idle;
       const img = new Image(); img.src = `/sprites/${pad(dex)}/${d.file}`; await img.decode();
+      const probe = document.createElement('canvas'); probe.width = d.fw * d.cols; probe.height = d.fh; const pg = probe.getContext('2d', { willReadFrequently: true })!;
+      pg.drawImage(img, 0, 0, d.fw * d.cols, d.fh, 0, 0, d.fw * d.cols, d.fh); // hàng 0: nhìn về người xem
+      const data = pg.getImageData(0, 0, probe.width, probe.height).data;
+      let x0 = 1e9, x1 = -1; const bottoms: number[] = [];
+      for (let c = 0; c < d.cols; c++) {
+        let bot = -1;
+        for (let y = 0; y < d.fh; y++) for (let x = 0; x < d.fw; x++) if (data[(y * probe.width + c * d.fw + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); bot = y + 1; }
+        if (bot > 0) bottoms.push(bot);
+      }
+      if (x1 < 0) return;
+      bottoms.sort((a, b) => a - b); const ground = bottoms[bottoms.length >> 1];
+      const dx = Math.round(CELL_W / 2 - (x0 + x1) / 2), dy = BASE_Y - ground;
       const g = this.canvas.getContext('2d')!; g.imageSmoothingEnabled = false;
-      this.canvas.width = d.fw; this.canvas.height = d.fh; this.canvas.style.width = d.fw * this.scale + 'px'; this.canvas.style.height = d.fh * this.scale + 'px';
       let f = 0; const step = () => {
-        g.clearRect(0, 0, d.fw, d.fh); g.drawImage(img, (f % d.cols) * d.fw, 0, d.fw, d.fh, 0, 0, d.fw, d.fh); // hàng 0: nhìn về người xem
+        if (this.dead) return;
+        g.clearRect(0, 0, CELL_W, CELL_H); g.drawImage(img, (f % d.cols) * d.fw, 0, d.fw, d.fh, dx, dy, d.fw, d.fh);
         this.timer = window.setTimeout(step, (d.durations[f % d.durations.length] / 60) * 1000); f++;
       }; step();
     } catch { /* thiếu sprite: bỏ qua */ }
   }
-  stop() { clearTimeout(this.timer); }
+  stop() { this.dead = true; clearTimeout(this.timer); }
 }
 
 export class Picker {
@@ -53,19 +70,21 @@ export class Picker {
 
   private render() {
     this.stopPreviews();
-    const main = this.agents.filter((a) => !a.collapsed), fold = this.agents.filter((a) => a.collapsed);
+    const first = !this.started; // lần đầu: chỉ chọn Pokémon cho agent chính; agent con sẽ hỏi lúc xuất hiện
+    const all = first ? this.agents.filter((a) => a.id === 'main') : this.agents;
+    const main = all.filter((a) => !a.collapsed), fold = all.filter((a) => a.collapsed);
     const row = (a: AgentInfo) => {
       const l = a.line ? LINES[a.line] : null;
       return `<button class="prow${a.id === this.sel ? ' sel' : ''}" data-agent="${esc(a.id)}">${l ? `<img class="pt" src="${this.portrait(l.forms[0].dex)}" alt="">` : '<span class="pt empty">?</span>'}
         <span class="pn"><b>${esc(a.id === 'main' ? 'Agent chính' : agentLabel(a.id))}</b><small>${SRC_VI[a.source] ?? a.source}${a.model ? ' · ' + esc(a.model) : ''}${a.used ? '' : ' · chưa dùng'}</small></span>
         <span class="pl">${l ? esc(l.forms[0].name) : 'Chưa chọn'}<small>${this.lvText(this.pair(a))}</small></span></button>`;
     };
-    const cur = this.agents.find((a) => a.id === this.sel);
+    const cur = this.agents.find((a) => a.id === (first ? 'main' : this.sel));
     this.root.innerHTML = `<div class="box pwin">
-      <h2>Chọn Pokémon cho từng agent</h2>
-      <p class="pnote">Mỗi cặp (agent + Pokémon) có thanh XP riêng. Đổi Pokémon: cặp mới bắt đầu từ Lv 1 (hoặc XP cũ nếu từng dùng); đổi lại thì khôi phục.</p>
-      <div class="pcols"><div class="plist">${main.map(row).join('')}
-        ${fold.length ? `<button class="pfold" data-fold="1">${this.showBuiltin ? 'Ẩn' : 'Hiện'} ${fold.length} agent dựng sẵn chưa từng dùng</button>${this.showBuiltin ? fold.map(row).join('') : ''}` : ''}</div>
+      <h2 class="tab">${first ? 'Chọn Pokémon của bạn' : 'Chọn Pokémon cho từng agent'}</h2>
+      <p class="pnote">${first ? 'Bạn bắt đầu với một Pokémon. Khi có subagent xuất hiện, hộp chọn nhanh sẽ hiện ra để bạn chọn Pokémon cho loại agent đó.' : 'Mỗi cặp (agent + Pokémon) có thanh XP riêng. Đổi Pokémon: cặp mới bắt đầu từ Lv 1 (hoặc XP cũ nếu từng dùng); đổi lại thì khôi phục.'}</p>
+      <div class="pcols">${first ? '' : '<div class="plist">'}${first ? '' : main.map(row).join('')}
+        ${!first && fold.length ? `<button class="pfold" data-fold="1">${this.showBuiltin ? 'Ẩn' : 'Hiện'} ${fold.length} agent dựng sẵn chưa từng dùng</button>${this.showBuiltin ? fold.map(row).join('') : ''}` : ''}${first ? '' : '</div>'}
         <div class="pdetail">${cur ? this.detail(cur) : ''}</div></div>
       <div class="pfoot">${this.started ? '<button class="btn" data-close="1">Đóng</button>' : '<span class="pwarn">Chưa tính XP cho đến khi bấm "Bắt đầu".</span><button class="btn go" data-start="1">Bắt đầu</button>'}</div></div>`;
     this.root.querySelectorAll<HTMLElement>('[data-agent]').forEach((b) => b.addEventListener('click', () => { this.sel = b.dataset.agent!; this.render(); }));
@@ -95,7 +114,6 @@ export class Picker {
     return `<h3>${esc(agentLabel(a.id))} + ${esc(l.forms[0].name)} <span class="plv">${x ? (x.max ? 'MAX' : 'Lv ' + x.level + ' · ' + Math.floor(x.xp) + ' XP') : 'Lv 1 · 0 XP'}</span></h3>
       <div class="stages">${forms}</div>
       <table class="skills"><tr><th></th>${l.forms.map((f) => `<th>${esc(f.name)}</th>`).join('')}</tr>${sk}</table>
-      ${warn}<p class="plabel">Đổi Pokémon:</p><div class="lgrid">${grid}</div>`;
+      <p class="plabel">Đổi Pokémon:</p><div class="lgrid">${grid}</div><div class="pwslot">${warn}</div>`;
   }
 }
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

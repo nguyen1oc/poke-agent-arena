@@ -5,7 +5,7 @@ export interface AgentInfo { id: string; label: string; source: string; model: s
 export interface AgentsReply { ok: boolean; started: boolean; agents: AgentInfo[]; error?: string }
 export interface Transport {
   kind: 'ipc' | 'ws' | 'demo';
-  cmd(c: { c: 'agents' } | { c: 'start' } | { c: 'assign'; agent: string; line: string }): Promise<AgentsReply>;
+  cmd(c: { c: 'agents' } | { c: 'start' } | { c: 'assign'; agent: string; line: string } | { c: 'choose'; agent: string; line: string }): Promise<AgentsReply>;
 }
 interface Bridge { cmd(c: unknown): Promise<AgentsReply>; onEvents(cb: (e: GameEvent[]) => void): void; onStatus(cb: (on: boolean) => void): void; ready(): void }
 

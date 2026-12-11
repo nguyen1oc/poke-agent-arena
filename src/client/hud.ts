@@ -4,16 +4,19 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/vietnamese-400.css';
 import './style.css';
 import type { BossState } from '../shared/types';
-import { DAMAGE, QUALITY, type QualityId } from '../shared/config';
+import { DAMAGE, PERF, QUALITY, type QualityId } from '../shared/config';
 import { bossDef, bossLoop, bossName } from './boss';
 import { badge, installUi } from './pxui';
+import { ballURL } from './pixel';
+import { HpBarView } from './hpbar';
+import { ListPopup, type Row } from './popup';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export interface CardData {
   id: string; color: string; name: string; role: string; level: string; xpRatio: number; dex: number;
   xpText: string; tokens: number; mana: number; rest: boolean; session: string;
-  hpFrac: number; hpText: string; fainted: boolean;
+  hpFrac: number; hpText: string; fainted: boolean; pending?: boolean;
 }
 const fmt = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n)));
 const portrait = (dex: number) => `/portraits/${String(dex).padStart(4, '0')}/Normal.png`;
@@ -21,35 +24,49 @@ const q4 = (f: number) => Math.round(Math.max(0, Math.min(1, f)) * 24) / 24; // 
 
 export class Hud {
   private cards = new Map<string, HTMLElement>();
-  private lastHpMax = 0; private unit = 0;
+  private lastHpMax = 0; private unit = 0; private bossN = -1; private cardSnap = false; private hpBar!: HpBarView; private cardBars = new Map<string, HpBarView>();
   onFilter: (session: string) => void = () => {};
   onDemo: (k: string) => void = () => {};
   onQuality: (q: QualityId) => void = () => {};
   onPick: () => void = () => {};
+  private qualPop!: ListPopup; private sessPop!: ListPopup; private autoLowered = false; private curQ: QualityId = 'medium';
 
   constructor() {
-    $<HTMLSelectElement>('sessionFilter').addEventListener('change', (e) => this.onFilter((e.target as HTMLSelectElement).value));
     document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((b) => b.addEventListener('click', () => this.onDemo(b.dataset.demo!)));
-    const sel = $<HTMLSelectElement>('quality');
-    sel.innerHTML = (Object.keys(QUALITY) as QualityId[]).map((k) => `<option value="${k}">${QUALITY[k].label}</option>`).join('');
-    sel.addEventListener('change', () => this.onQuality(sel.value as QualityId));
+    this.qualPop = new ListPopup({ btn: $('qualBtn'), panel: $('qualPanel'), title: 'Đồ họa', onPick: (v) => { this.autoLowered = false; this.onQuality(v as QualityId); } });
+    this.sessPop = new ListPopup({ btn: $('sessBtn'), panel: $('sessPanel'), title: 'Phiên', onPick: (v) => this.onFilter(v) });
+    this.setQuality('medium'); this.setSessions([], '');
     $('pickBtn').addEventListener('click', () => this.onPick());
     if (new URLSearchParams(location.search).get('fps') === '1') $('fps').classList.remove('hidden');
+    this.hpBar = new HpBarView($('hpTrack'));
+    window.addEventListener('resize', () => this.layout()); void document.fonts?.ready.then(() => this.layout());
   }
-  setUnit(u: number) { if (u !== this.unit) { this.unit = u; installUi(u); } }
+  setUnit(u: number) { if (u !== this.unit) { this.unit = u; installUi(u); } this.layout(); }
+  /** Thanh công cụ không bao giờ xuống dòng: hết chỗ thì mọi ô chuyển sang chỉ-biểu-tượng (vẫn cùng kích thước), hết nữa thì bỏ dòng phụ của tên game. */
+  layout() {
+    const top = document.getElementById('top'), brand = top?.querySelector('.brand') as HTMLElement | null, tb = document.querySelector('.toolbar') as HTMLElement | null; if (!top || !brand || !tb) return;
+    const u = this.unit, n = Array.from(tb.children).filter((c) => !c.classList.contains('hidden')).length, gap = 2 * u;
+    document.body.classList.remove('tools-compact', 'brand-min'); const avail = () => top.clientWidth - brand.offsetWidth - 3 * u;
+    if (n * 50 * u + (n - 1) * gap > avail()) document.body.classList.add('tools-compact');
+    if (n * 14 * u + (n - 1) * gap > avail()) document.body.classList.add('brand-min');
+  }
   setFps(f: number) { $('fps').textContent = Math.round(f) + ' fps'; }
-  setQuality(q: QualityId) { $<HTMLSelectElement>('quality').value = q; }
-  setStatus(kind: 'on' | 'off' | 'demo', text: string) { const s = $('status'); s.className = 'box chip ' + kind; s.textContent = text; }
+  /** auto=true: máy chạy chậm nên game tự hạ mức; hiện rõ trong bảng cho tới khi người dùng chọn lại. */
+  setQuality(q: QualityId, auto = false) {
+    this.curQ = q; if (auto) this.autoLowered = true;
+    document.querySelector('#qualBtn .tv')!.textContent = QUALITY[q].label;
+    const rows: Row[] = (Object.keys(QUALITY) as QualityId[]).map((k) => ({ value: k, label: QUALITY[k].label, desc: QUALITY[k].desc }));
+    this.qualPop.setRows(rows, q, this.autoLowered ? `Đã tự hạ xuống "${QUALITY[q].label}" vì máy chạy chậm (dưới ${PERF.minFps} fps). Chọn lại để đổi.` : '');
+  }
+  setStatus(kind: 'on' | 'off' | 'demo', text: string) { const s = $('status'); s.className = 'tool st ' + kind; s.title = text; s.textContent = kind === 'on' ? 'Trực tiếp' : kind === 'demo' ? 'DEMO' : 'Mất kết nối'; }
   showDemoTools(on: boolean) { $('demoTools').classList.toggle('hidden', !on); $('demoBtn').classList.toggle('hidden', on); }
 
-  setSessions(list: { id: string; label: string }[], current: string) {
-    const sel = $<HTMLSelectElement>('sessionFilter');
-    const want = ['', ...list.map((s) => s.id)].join('|');
-    if (sel.dataset.sig !== want) {
-      sel.dataset.sig = want;
-      sel.innerHTML = '<option value="">Tất cả</option>' + list.map((s) => `<option value="${s.id}">${s.label}</option>`).join('');
-    }
-    sel.value = current;
+  /** Danh sách phiên: nhãn thân thiện (không có nội dung riêng tư), chấm hoạt động, số sinh vật; cập nhật trực tiếp mà giữ nguyên lựa chọn. */
+  setSessions(list: { id: string; label: string; active?: boolean; count?: number }[], current: string, total = 0) {
+    const rows: Row[] = [{ value: '', label: 'Tất cả', meta: total ? String(total) : '' }, ...list.map((s): Row => ({ value: s.id, label: s.label, dot: s.active ? 'on' : 'idle', meta: s.count !== undefined ? String(s.count) : '' }))];
+    const cur = list.find((s) => s.id === current);
+    document.querySelector('#sessBtn .tv')!.textContent = cur ? cur.label.replace(/^Phiên\s*/, '') : 'Tất cả';
+    this.sessPop.setRows(rows, current, list.length ? '' : 'Chưa có phiên nào đang chạy. Khi Claude Code làm việc, các phiên sẽ hiện ở đây.');
   }
 
   setBoss(b: BossState, instant = false) {
@@ -59,22 +76,28 @@ export class Hud {
     const lt = $('loopTag'); lt.classList.toggle('hidden', loop <= 1); lt.textContent = 'Vòng ' + loop;
     $('eliteTag').classList.toggle('hidden', !b.elite);
     const img = $<HTMLImageElement>('bossPortrait'); const src = portrait(def.dex); if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; img.style.visibility = 'visible'; img.onerror = () => (img.style.visibility = 'hidden'); }
-    const pct = b.hpMax > 0 ? Math.max(0, Math.min(100, q4(b.hp / b.hpMax) * 100)) : 0;
-    $('hpFill').style.width = pct + '%';
-    const ghost = $('hpGhost');
-    if (instant || b.hpMax !== this.lastHpMax) { ghost.style.transition = 'none'; ghost.style.width = pct + '%'; void ghost.offsetWidth; ghost.style.transition = ''; }
-    else ghost.style.width = pct + '%';
-    this.lastHpMax = b.hpMax;
+    const frac = b.hpMax > 0 ? Math.max(0, Math.min(1, b.hp / b.hpMax)) : 0;
+    // boss mới / dựng lại: đặt thẳng, không vệt; còn lại mất máu thì phần tô tụt ngay, vệt trắng trượt về
+    this.hpBar.set(frac, !(instant || b.n !== this.bossN || b.hpMax !== this.lastHpMax));
+    this.bossN = b.n; this.lastHpMax = b.hpMax;
     $('hpText').textContent = `${Math.ceil(b.hp).toLocaleString('vi-VN')}/${Math.round(b.hpMax).toLocaleString('vi-VN')}`;
-    const row = document.querySelector('.armorRow')!;
+    // giáp: một ô cho mỗi prompt, nhiều quá (boss sau) thì gộp nhóm để luôn vừa thanh; chữ n/giới hạn nằm trong thanh
+    const row = document.querySelector('.armorRow')!, need = Math.max(1, b.armorNeed), segs = $('armorSegs');
+    const cells = Math.min(need, 30), per = need / cells;
+    if (segs.childElementCount !== cells) { segs.textContent = ''; for (let i = 0; i < cells; i++) segs.appendChild(document.createElement('i')); }
+    const done = b.armorCracked ? need : Math.min(need, Math.max(0, b.promptsOnBoss));
+    Array.from(segs.children).forEach((c, i) => (c as HTMLElement).classList.toggle('on', (i + 1) * per <= done + 1e-9 || (b.armorCracked)));
     row.classList.toggle('cracked', b.armorCracked);
-    $('armorText').textContent = b.armorCracked ? `Giáp nứt x${DAMAGE.armorCrackMultiplier}` : `Giáp ${b.promptsOnBoss}/${DAMAGE.armorCrackPrompts}`;
-    $('armorFill').style.width = Math.min(100, q4(b.promptsOnBoss / DAMAGE.armorCrackPrompts) * 100) + '%';
+    $('armorText').textContent = b.armorCracked ? `Giáp vỡ! x${DAMAGE.armorCrackMultiplier}` : `${b.promptsOnBoss}/${need}`;
   }
+  /** Thanh HP boss đã trượt xong (để màn hạ boss chờ vệt về 0). */
+  bossSettled(): boolean { return this.hpBar.settled(); }
+  /** Lần cập nhật thẻ kế tiếp đặt thẳng giá trị, không hoạt ảnh (tải lại / bắt kịp lịch sử). */
+  snapBars() { this.cardSnap = true; }
 
   feed(html: string, cls = '', color = '') {
     const ul = $('feedList'); const li = document.createElement('li');
-    li.className = cls; li.innerHTML = (color ? `<span class="tag" style="background:${color}"></span>` : '') + html;
+    li.className = cls; if (color) li.style.setProperty('--c', color); li.innerHTML = (color ? `<span class="tag" style="background:${color}"></span>` : '') + html;
     ul.prepend(li); while (ul.children.length > 9) ul.lastElementChild!.remove();
   }
   banner(text: string, sub = '') {
@@ -87,33 +110,34 @@ export class Hud {
   setCards(list: CardData[]) {
     const n = list.length; const tw = $('teamWrap'); tw.classList.toggle('compact', n > 6 && n <= 16); tw.classList.toggle('mini', n > 16);
     const wrap = $('team'); const keep = new Set(list.map((c) => c.id));
-    for (const [id, el] of this.cards) if (!keep.has(id)) { el.remove(); this.cards.delete(id); }
+    for (const [id, el] of this.cards) if (!keep.has(id)) { el.remove(); this.cards.delete(id); this.cardBars.delete(id); }
     let prev: HTMLElement | null = null;
     for (const c of list) {
       let el = this.cards.get(c.id);
       if (!el) {
         el = document.createElement('div'); el.className = 'card';
-        el.innerHTML = `<img class="pt" alt="" /><div><div class="nm"><span class="n"></span><i class="lv"></i></div><div class="role"><span class="r"></span><span class="ss"></span></div>
-          <div class="bars"><div class="bar hp"><i class="ic heart"></i><div class="track"><div class="fill"></div></div></div><div class="bar xp"><i class="ic star"></i><div class="track"><div class="fill"></div></div></div><div class="bar mana"><i class="ic bolt"></i><div class="track"><div class="fill"></div></div></div></div></div>
+        el.innerHTML = `<img class="pt" alt="" /><div><div class="nm"><span class="n"></span></div><div class="role"><i class="lv"></i><span class="r"></span></div>
+          <div class="bars"><div class="bar hp"><i class="ic heart"></i><div class="track"></div></div><div class="bar xp"><i class="ic star"></i><div class="track"><div class="fill"></div></div></div><div class="bar mana"><i class="ic bolt"></i><div class="track"><div class="fill"></div></div></div></div></div>
           <div class="nums"><span>HP <b class="ht"></b></span><span>XP <b class="xt"></b></span><span><b class="tk"></b> tok</span></div>`;
-        this.cards.set(c.id, el);
+        this.cards.set(c.id, el); this.cardBars.set(c.id, new HpBarView(el.querySelector('.bar.hp .track') as HTMLElement));
       }
       el.style.setProperty('--c', c.color);
       el.classList.toggle('rest', c.rest && !c.fainted); el.classList.toggle('faint', c.fainted);
-      const img = el.querySelector('.pt') as HTMLImageElement; const src = portrait(c.dex); if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; img.style.visibility = 'visible'; img.onerror = () => (img.style.visibility = 'hidden'); }
+      el.classList.toggle('pend', !!c.pending);
+      const img = el.querySelector('.pt') as HTMLImageElement; const src = c.pending ? ballURL() : portrait(c.dex); if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; img.style.visibility = 'visible'; img.onerror = () => (img.style.visibility = 'hidden'); }
       const set = (sel: string, w: number, color?: string) => { const f = el!.querySelector(sel + ' .fill') as HTMLElement; f.style.width = Math.round(q4(w) * 100) + '%'; if (color) f.style.background = color; };
-      set('.hp', c.hpFrac, c.fainted ? '#555566' : c.hpFrac > 0.5 ? '#59d36b' : c.hpFrac > 0.25 ? '#ffcf5c' : '#ff5a5f');
+      this.cardBars.get(c.id)!.set(c.hpFrac, !this.cardSnap, c.fainted);
       set('.xp', c.xpRatio); set('.mana', c.mana);
       (el.querySelector('.ht') as HTMLElement).textContent = c.fainted ? 'GỤC' : c.hpText;
       (el.querySelector('.n') as HTMLElement).textContent = c.name;
       (el.querySelector('.lv') as HTMLElement).textContent = c.level;
       (el.querySelector('.r') as HTMLElement).textContent = c.role;
-      (el.querySelector('.ss') as HTMLElement).textContent = '#' + c.session.slice(0, 4);
       (el.querySelector('.xt') as HTMLElement).textContent = c.xpText;
       (el.querySelector('.tk') as HTMLElement).textContent = fmt(c.tokens);
       if (el.parentElement !== wrap || el.previousElementSibling !== prev) wrap.insertBefore(el, prev ? prev.nextSibling : wrap.firstChild);
       prev = el;
     }
+    this.cardSnap = false;
   }
   flashCard(id: string) { const el = this.cards.get(id); if (!el) return; el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 220); }
 }

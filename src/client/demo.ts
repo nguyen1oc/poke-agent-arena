@@ -18,7 +18,8 @@ export class Demo {
 
   constructor(private out: (e: GameEvent[]) => void) {
     // XP mồi (chỉ trong RAM): main gần Lv16 để thấy tiến hóa ngay ở prompt đầu tiên
-    for (const t of TYPES) this.game.ensureAgent(t);
+    // chỉ vài loại có Pokémon sẵn; các loại còn lại hiện hộp chọn khi triệu hồi (xem SummonPicker)
+    for (const t of ['coder', 'code-reviewer']) this.game.ensureAgent(t);
     this.game.xp['main+charmander'] = 102.4; this.game.xp['coder+chimchar'] = 60;
   }
   snapshot(): GameEvent { return this.game.snapshot(); }
@@ -65,10 +66,10 @@ export class Demo {
       this.skew += 6000; this.fire([this.act({ k: 'toolError', agent })]);
     }
   }
-  /** Hồi sinh: subagent cần 5 tool call thành công; main cần prompt kế tiếp. */
+  /** Hồi sinh ngay (bỏ qua phần còn lại của 5 s nằm; server vẫn là nguồn sự thật). */
   revive(agent: string | null) {
-    if (agent === null) { this.prompt(); return; }
-    for (let i = 0; i < 5; i++) this.fire([this.act({ k: 'tool', agent, cat: 'edit' })]);
+    const c = this.game.combat.get(this.idOf(agent)); if (!c?.fainted) return;
+    c.downUntil = 0; c.invulnUntil = 0; this.fire2(this.game.tick());
   }
   /** Subagent hoàn tất thành công -> Charge. */
   charge(agent?: string) {
@@ -86,7 +87,7 @@ export class Demo {
   pickLiving(): string | null { for (const a of this.agents) { const c = this.game.combat.get(this.idOf(a.id)); if (c && !c.fainted) return a.id; } return null; }
   reviveAny() {
     for (const a of this.agents) { const c = this.game.combat.get(this.idOf(a.id)); if (c?.fainted) { this.revive(a.id); return; } }
-    this.prompt();
+    this.revive(null);
   }
   /** Đặt đúng n sinh vật trên sân (1 main + n-1 subagent), tắt kịch bản tự động; dùng để thử tải. */
   setCount(n: number) {
@@ -101,6 +102,7 @@ export class Demo {
   start() { if (this.timer) return; this.timer = setInterval(() => this.tick(0.1), 100); }
   pause(p: boolean) { this.paused = p; }
   private tick(dt: number) {
+    this.fire2(this.game.tick()); // hết hạn chọn -> tự chọn (kể cả khi tắt kịch bản tự động)
     if (this.paused || !this.auto || document.hidden) return;
     this.t += dt;
     if (this.t >= this.nextPrompt) { this.prompt(); this.nextPrompt = this.t + rnd(7, 10); }

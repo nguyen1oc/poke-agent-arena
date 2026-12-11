@@ -107,6 +107,8 @@ export class SpriteActor {
   mat: THREE.ShaderMaterial;
   dex = 0; anim = 'Idle'; t = 0; loop = true; done = false; speed = 1;
   baseScale = 1; yFix = 1; /** bù co dọc do camera nghiêng: 1/cos(elev) */
+  /** lệch pha (giây) cho anim lặp: mỗi sinh vật một pha riêng nên không đồng bộ; nhấc lên (pixel sprite) cho nhún/nhảy; hàng hướng vừa dùng (để kiểm tra). */
+  phase = 0; lift = 0; lastRow = 0; frames = 0;
 
   constructor(private lib: SpriteLib) {
     const geo = new THREE.PlaneGeometry(1, 1);
@@ -139,18 +141,18 @@ export class SpriteActor {
     if (!sh) { return; }
     this.t += dt * this.speed;
     let t = this.t;
-    if (this.loop) t = sh.total > 0 ? t % sh.total : 0;
+    if (this.loop) t = sh.total > 0 ? (t + this.phase) % sh.total : 0;
     else if (t >= sh.total) { t = Math.max(0, sh.total - 1e-4); this.done = true; }
     let fi = 0;
     for (let i = 0; i < sh.frameStart.length; i++) if (sh.frameStart[i] <= t) fi = i;
     const { def } = sh;
     const W = def.cols * def.fw, H = def.rows * def.fh;
-    const r = def.rows >= 8 ? row : 0;
+    const r = def.rows >= 8 ? row : 0; this.lastRow = r; this.frames = def.cols;
     this.mat.uniforms.uMap.value = sh.tex;
     (this.mat.uniforms.uRect.value as THREE.Vector4).set((fi * def.fw) / W, 1 - ((r + 1) * def.fh) / H, def.fw / W, def.fh / H);
     this.mat.uniforms.uTexel.value.set(1 / W, 1 / H);
     this.mesh.scale.set(def.fw * PX * this.baseScale, def.fh * PX * this.baseScale * this.yFix, 1);
-    this.mesh.position.y = -(def.fh - sh.ground) * PX * this.baseScale * this.yFix;
+    this.mesh.position.y = (-(def.fh - sh.ground) + this.lift) * PX * this.baseScale * this.yFix;
     this.mesh.visible = true;
   }
 }

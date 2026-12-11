@@ -49,7 +49,7 @@ export class Environment {
       uniforms: { uA: { value: null }, uB: { value: null }, uMix: { value: 0 }, uOff: { value: 0 }, uRtH: { value: 270 } },
       vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.9999, 1.0); }',
       fragmentShader: `uniform sampler2D uA; uniform sampler2D uB; uniform float uMix; uniform float uOff; uniform float uRtH; ${BAYER_GLSL}
-        void main(){ vec2 p = vec2(fract((gl_FragCoord.x + uOff)/${SKY_W}.0), 1.0 - (uRtH - gl_FragCoord.y + 0.5)/${SKY_H}.0);
+        void main(){ vec2 p = vec2(fract((gl_FragCoord.x + uOff)/${SKY_W}.0), max(1.0 - (uRtH - gl_FragCoord.y + 0.5)/${SKY_H}.0, 0.5/${SKY_H}.0)); // kẹp mép dưới: màn cao hơn bầu trời thì kéo dài hàng chân trời, không lặp lại (tránh đường nối)
           vec4 a = texture2D(uA,p); vec4 b = texture2D(uB,p); gl_FragColor = vec4(((uMix > bayer(gl_FragCoord.xy)) ? b : a).rgb, 1.0); }`,
     });
     this.sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = -1000;

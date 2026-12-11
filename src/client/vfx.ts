@@ -20,8 +20,10 @@ void main() {
 export interface CastOpts {
   kind: VfxKind; from: THREE.Vector3; to: THREE.Vector3; color: THREE.Color; rich: number; big: number;
   onImpact: () => void; impactAt?: number; el?: Element; shake?: (amp: number) => void;
+  /** Nhãn để huỷ hiệu ứng đang bay (cancelTag). */
+  tag?: string;
 }
-interface Effect { update(dt: number): boolean }
+interface Effect { update(dt: number): boolean; tag?: string }
 
 export class Vfx {
   readonly points: THREE.Points;
@@ -103,9 +105,12 @@ export class Vfx {
   // ---------------- Các kiểu kỹ năng ----------------
   cast(o: CastOpts) {
     o = { ...o, rich: o.rich * this.maxScale };
-    const { kind } = o;
+    const { kind } = o; const n0 = this.effects.length;
     this[kind](o);
+    if (o.tag) for (let i = n0; i < this.effects.length; i++) this.effects[i].tag = o.tag;
   }
+  /** Huỷ mọi hiệu ứng đang bay mang nhãn này (đạn của boss chết / con vừa gục): không còn va chạm. */
+  cancelTag(tag: string) { this.effects = this.effects.filter((e) => e.tag !== tag); }
   private line(o: CastOpts) { return this.tmp2.copy(o.to).sub(o.from); }
 
   private projectile(o: CastOpts) {

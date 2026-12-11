@@ -136,7 +136,15 @@ export function paintSky(th: Theme, wide: number, h: number, seed = 1): Px {
   }
   const mid = hex(th.ambientColor);
   const star = (x: number, y: number, c: RGB) => { P.set(x, y, c); if (R() < 0.2) { P.set(x + 1, y, c); P.set(x - 1, y, c); P.set(x, y + 1, c); P.set(x, y - 1, c); } };
-  const cloud = (cx: number, cy: number, w: number, c1: RGB, c2: RGB) => { for (let i = 0; i < 5; i++) { const ox = cx + (i - 2) * (w / 5), rr = w / 6 + R() * 5; P.disc(Math.round(ox), cy - Math.round(R() * 4), Math.round(rr), c1, Math.max(3, Math.round(rr * 0.6))); } for (let x = cx - w / 2; x < cx + w / 2; x++) for (let y = cy + 2; y < cy + 8; y++) { const p = P.get(Math.round(x), y); if (p) P.set(Math.round(x), y, c2); } };
+  // mây: vẽ vào mặt nạ rồi tô; hai hàng đáy của từng cột đậm hơn (không tô thành dải chữ nhật)
+  const cloud = (cx: number, cy: number, w: number, c1: RGB, c2: RGB) => {
+    const m = new Set<number>(); const k = (x: number, y: number) => y * 4096 + x;
+    for (let i = 0; i < 5; i++) {
+      const ox = Math.round(cx + (i - 2) * (w / 5)), rr = Math.round(w / 6 + R() * 5), oy = cy - Math.round(R() * 4), ry = Math.max(3, Math.round(rr * 0.6));
+      for (let y = -ry; y <= ry; y++) for (let x = -rr; x <= rr; x++) if ((x * x) / (rr * rr) + (y * y) / (ry * ry) <= 1 && ox + x >= 0 && oy + y >= 0) m.add(k(ox + x, oy + y));
+    }
+    for (const key of m) { const x = key % 4096, y = Math.floor(key / 4096); P.set(x, y, m.has(k(x, y + 2)) ? c1 : c2); }
+  };
   const kind = th.skyKind;
   const wrapX = (x: number) => ((x % wide) + wide) % wide;
   if (kind === 'space' || kind === 'shadow') for (let i = 0; i < wide / 5; i++) star(Math.floor(R() * wide), Math.floor(R() * h * 0.75), i % 7 === 0 ? hex('#ffffff') : cols[cols.length - 1]);
@@ -219,3 +227,34 @@ export function paintShadow(w = 24, h = 12): Px {
 
 /** Mảnh nhỏ cho hạt môi trường: bông tuyết/đốm than/bong bóng... (bitmap 5x5 chữ -> data). */
 export const AMBIENT_SIZE: Record<string, number> = { snow: 2, ember: 2, bubble: 3, star: 2, feather: 3, wisp: 3 };
+
+// ---------------- viên nang (Poké Ball pixel) cho subagent đang chờ chọn Pokémon ----------------
+const BALL_ROWS = [
+  '....dddddddd....',
+  '..ddrrrrrrrrdd..',
+  '.drrrhhrrrrrrrd.',
+  '.drrhhrrrrrrrrd.',
+  'drrrhrrrrrrrrrrd',
+  'drrrrrrrrrrrrrrd',
+  'drrrrrrrrrrrrrrd',
+  'dddddddddddddddd',
+  'ddddddwwwwdddddd',
+  'dwwwwwwwwwwwwwwd',
+  'dwwwwwwwwwwwwwsd',
+  'dwwwwwwwwwwwwssd',
+  '.dwwwwwwwwwwssd.',
+  '.dwwwwwwwwwsssd.',
+  '..ddwwwwwsssdd..',
+  '....dddddddd....',
+];
+/** Viên nang 16x16: nửa trên đỏ, nửa dưới trắng, nút giữa. Trả Px (có thể lấy texture hoặc dataURL). */
+export function paintBall(): Px {
+  const P = new Px(16, 16);
+  const pal: Record<string, RGB> = { d: hex('#14122a'), r: hex('#e8404a'), h: hex('#ff9aa0'), w: hex('#f4f4ff'), s: hex('#b4b8d8') };
+  BALL_ROWS.forEach((row, y) => { for (let x = 0; x < 16; x++) { const ch = row[x]; if (ch && ch !== '.') P.set(x, y, pal[ch]); } });
+  // nút giữa
+  P.rect(6, 7, 4, 3, hex('#14122a')); P.rect(7, 8, 2, 1, hex('#f4f4ff'));
+  return P;
+}
+let ballUrl = '';
+export const ballURL = () => (ballUrl ||= paintBall().dataURL());
