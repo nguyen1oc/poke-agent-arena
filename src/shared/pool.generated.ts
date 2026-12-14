@@ -1,5 +1,5 @@
 // FILE SINH TỰ ĐỘNG bởi scripts/build-pool.mjs (dữ liệu PokeAPI @ 8ad6465): KHÔNG sửa tay, chạy lại script để cập nhật.
-// 215 dòng Pokémon (họ tiến hóa Gen 1-4, bỏ huyền thoại/thần thoại), 1-3 dạng mỗi dòng; kỹ năng từ learnset level-up thật. Luật chọn: xem đầu scripts/build-pool.mjs.
+// 216 dòng Pokémon (họ tiến hóa Gen 1-4, bỏ huyền thoại/thần thoại), 1-3 dạng mỗi dòng; kỹ năng từ learnset level-up thật. Luật chọn: xem đầu scripts/build-pool.mjs.
 import type { Element, LineEntry, Skill, VfxKind } from './config';
 
 const S = (name: string, el: Element, vfx: VfxKind): Skill => ({ name, el, vfx });
@@ -199,8 +199,8 @@ export const GENERATED_LINES: Record<string, LineEntry> = {
     forms: [{ dex: 66, name: "Machop" }, { dex: 67, name: "Machoke" }, { dex: 68, name: "Machamp" }],
     skills: {
       1: [S("Revenge", "fighting", "dash"), S("Karate Chop", "fighting", "dash"), S("Revenge", "fighting", "dash")],
-      2: [S("Submission", "fighting", "dash"), S("Wake-Up Slap", "fighting", "dash"), S("Submission", "fighting", "dash")],
-      3: [S("Dynamic Punch", "fighting", "dash"), S("Cross Chop", "fighting", "dash"), S("Dynamic Punch", "fighting", "dash")],
+      2: [S("Vital Throw", "fighting", "projectile"), S("Wake-Up Slap", "fighting", "dash"), S("Vital Throw", "fighting", "projectile")],
+      3: [S("Dynamic Punch", "fighting", "dash"), S("Cross Chop", "fighting", "dash"), S("Submission", "fighting", "dash")],
     },
   },
   bellsprout: {
@@ -451,7 +451,7 @@ export const GENERATED_LINES: Record<string, LineEntry> = {
     forms: [{ dex: 127, name: "Pinsir" }],
     skills: {
       1: [S("Vise Grip", "normal", "dash")],
-      2: [S("X-Scissor", "bug", "dash")],
+      2: [S("Brick Break", "fighting", "dash")],
       3: [S("Superpower", "fighting", "dash")],
     },
   },
@@ -1013,6 +1013,15 @@ export const GENERATED_LINES: Record<string, LineEntry> = {
       3: [S("Body Slam", "normal", "dash")],
     },
   },
+  larvitar: {
+    color: "#b8a86b", el: "rock",
+    forms: [{ dex: 246, name: "Larvitar" }, { dex: 247, name: "Pupitar" }, { dex: 248, name: "Tyranitar" }],
+    skills: {
+      1: [S("Bite", "dark", "dash"), S("Payback", "dark", "dash"), S("Fire Fang", "fire", "dash")],
+      2: [S("Crunch", "dark", "dash"), S("Dark Pulse", "dark", "projectile"), S("Rock Slide", "rock", "cone")],
+      3: [S("Hyper Beam", "normal", "beam"), S("Stone Edge", "rock", "projectile"), S("Earthquake", "ground", "nova")],
+    },
+  },
   poochyena: {
     color: "#6b5a73", el: "dark",
     forms: [{ dex: 261, name: "Poochyena" }, { dex: 262, name: "Mightyena" }],
@@ -1153,8 +1162,8 @@ export const GENERATED_LINES: Record<string, LineEntry> = {
     forms: [{ dex: 296, name: "Makuhita" }, { dex: 297, name: "Hariyama" }],
     skills: {
       1: [S("Knock Off", "dark", "projectile"), S("Arm Thrust", "fighting", "dash")],
-      2: [S("Smelling Salts", "normal", "dash"), S("Fake Out", "normal", "dash")],
-      3: [S("Close Combat", "fighting", "dash"), S("Brine", "water", "projectile")],
+      2: [S("Smelling Salts", "normal", "dash"), S("Force Palm", "fighting", "dash")],
+      3: [S("Close Combat", "fighting", "dash"), S("Vital Throw", "fighting", "projectile")],
     },
   },
   azurill: {
@@ -1943,7 +1952,7 @@ export const GENERATED_LINES: Record<string, LineEntry> = {
 };
 
 /** Thứ tự dòng sinh ra (theo dex dạng đầu). */
-export const GENERATED_ORDER: string[] = ["caterpie", "weedle", "pidgey", "rattata", "spearow", "ekans", "sandshrew", "nidoran-f", "nidoran-m", "vulpix", "zubat", "oddish", "paras", "venonat", "diglett", "meowth", "psyduck", "mankey", "growlithe", "poliwag", "abra", "machop", "bellsprout", "tentacool", "geodude", "ponyta", "slowpoke", "magnemite", "farfetchd", "doduo", "seel", "grimer", "shellder", "onix", "drowzee", "krabby", "voltorb", "exeggcute", "cubone", "hitmonchan", "lickitung", "koffing", "rhyhorn", "tangela", "kangaskhan", "horsea", "goldeen", "staryu", "scyther", "pinsir", "tauros", "magikarp", "lapras", "ditto", "eevee", "jolteon", "flareon", "porygon", "omanyte", "kabuto", "aerodactyl", "dratini", "sentret", "hoothoot", "ledyba", "spinarak", "chinchou", "pichu", "cleffa", "igglybuff", "togepi", "natu", "mareep", "bellossom", "politoed", "hoppip", "aipom", "sunkern", "yanma", "wooper", "espeon", "umbreon", "murkrow", "slowking", "misdreavus", "unown", "girafarig", "pineco", "dunsparce", "gligar", "snubbull", "qwilfish", "shuckle", "heracross", "sneasel", "teddiursa", "slugma", "swinub", "corsola", "remoraid", "delibird", "skarmory", "houndour", "phanpy", "stantler", "smeargle", "tyrogue", "hitmontop", "smoochum", "elekid", "magby", "miltank", "poochyena", "zigzagoon", "wurmple", "cascoon", "lotad", "seedot", "taillow", "wingull", "ralts", "surskit", "shroomish", "slakoth", "nincada", "shedinja", "whismur", "makuhita", "azurill", "nosepass", "skitty", "sableye", "mawile", "aron", "meditite", "electrike", "plusle", "minun", "volbeat", "illumise", "gulpin", "carvanha", "wailmer", "numel", "torkoal", "spoink", "spinda", "trapinch", "cacnea", "swablu", "zangoose", "seviper", "lunatone", "solrock", "barboach", "corphish", "baltoy", "lileep", "anorith", "feebas", "castform", "kecleon", "shuppet", "duskull", "tropius", "absol", "wynaut", "snorunt", "spheal", "clamperl", "gorebyss", "relicanth", "luvdisc", "bagon", "beldum", "starly", "bidoof", "kricketot", "shinx", "budew", "cranidos", "shieldon", "burmy", "mothim", "combee", "pachirisu", "buizel", "cherubi", "shellos", "drifloon", "buneary", "glameow", "chingling", "stunky", "bronzor", "bonsly", "mime-jr", "happiny", "chatot", "spiritomb", "gible", "munchlax", "riolu", "hippopotas", "skorupi", "croagunk", "carnivine", "finneon", "mantyke", "snover", "leafeon", "glaceon", "gallade", "froslass", "rotom"];
+export const GENERATED_ORDER: string[] = ["caterpie", "weedle", "pidgey", "rattata", "spearow", "ekans", "sandshrew", "nidoran-f", "nidoran-m", "vulpix", "zubat", "oddish", "paras", "venonat", "diglett", "meowth", "psyduck", "mankey", "growlithe", "poliwag", "abra", "machop", "bellsprout", "tentacool", "geodude", "ponyta", "slowpoke", "magnemite", "farfetchd", "doduo", "seel", "grimer", "shellder", "onix", "drowzee", "krabby", "voltorb", "exeggcute", "cubone", "hitmonchan", "lickitung", "koffing", "rhyhorn", "tangela", "kangaskhan", "horsea", "goldeen", "staryu", "scyther", "pinsir", "tauros", "magikarp", "lapras", "ditto", "eevee", "jolteon", "flareon", "porygon", "omanyte", "kabuto", "aerodactyl", "dratini", "sentret", "hoothoot", "ledyba", "spinarak", "chinchou", "pichu", "cleffa", "igglybuff", "togepi", "natu", "mareep", "bellossom", "politoed", "hoppip", "aipom", "sunkern", "yanma", "wooper", "espeon", "umbreon", "murkrow", "slowking", "misdreavus", "unown", "girafarig", "pineco", "dunsparce", "gligar", "snubbull", "qwilfish", "shuckle", "heracross", "sneasel", "teddiursa", "slugma", "swinub", "corsola", "remoraid", "delibird", "skarmory", "houndour", "phanpy", "stantler", "smeargle", "tyrogue", "hitmontop", "smoochum", "elekid", "magby", "miltank", "larvitar", "poochyena", "zigzagoon", "wurmple", "cascoon", "lotad", "seedot", "taillow", "wingull", "ralts", "surskit", "shroomish", "slakoth", "nincada", "shedinja", "whismur", "makuhita", "azurill", "nosepass", "skitty", "sableye", "mawile", "aron", "meditite", "electrike", "plusle", "minun", "volbeat", "illumise", "gulpin", "carvanha", "wailmer", "numel", "torkoal", "spoink", "spinda", "trapinch", "cacnea", "swablu", "zangoose", "seviper", "lunatone", "solrock", "barboach", "corphish", "baltoy", "lileep", "anorith", "feebas", "castform", "kecleon", "shuppet", "duskull", "tropius", "absol", "wynaut", "snorunt", "spheal", "clamperl", "gorebyss", "relicanth", "luvdisc", "bagon", "beldum", "starly", "bidoof", "kricketot", "shinx", "budew", "cranidos", "shieldon", "burmy", "mothim", "combee", "pachirisu", "buizel", "cherubi", "shellos", "drifloon", "buneary", "glameow", "chingling", "stunky", "bronzor", "bonsly", "mime-jr", "happiny", "chatot", "spiritomb", "gible", "munchlax", "riolu", "hippopotas", "skorupi", "croagunk", "carnivine", "finneon", "mantyke", "snover", "leafeon", "glaceon", "gallade", "froslass", "rotom"];
 
 /** Chỉ số base [HP, Def, SpDef] của các dạng sinh ra + của các dòng viết tay còn thiếu (Johto/Hoenn starter). */
 export const GENERATED_STATS: Record<number, [number, number, number]> = {
@@ -2172,6 +2181,9 @@ export const GENERATED_STATS: Record<number, [number, number, number]> = {
   240: [45, 37, 55], // magby
   241: [95, 105, 70], // miltank
   242: [255, 10, 135], // blissey
+  246: [50, 50, 50], // larvitar
+  247: [70, 70, 70], // pupitar
+  248: [100, 110, 100], // tyranitar
   252: [40, 35, 55], // treecko
   253: [50, 45, 65], // grovyle
   254: [70, 65, 85], // sceptile

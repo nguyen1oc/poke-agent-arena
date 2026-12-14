@@ -254,6 +254,9 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0243: CHUNSOFT
 - Dex 0244: CHUNSOFT
 - Dex 0245: CHUNSOFT
+- Dex 0246: CHUNSOFT, JFain
+- Dex 0247: CHUNSOFT
+- Dex 0248: CHUNSOFT
 - Dex 0249: CHUNSOFT
 - Dex 0250: CHUNSOFT
 - Dex 0252: CHUNSOFT
@@ -732,6 +735,9 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0243: CHUNSOFT, programmedsleepstate
 - Dex 0244: CHUNSOFT, Top\_Kec
 - Dex 0245: CHUNSOFT, Emmuffin
+- Dex 0246: CHUNSOFT, Emmuffin
+- Dex 0247: CHUNSOFT
+- Dex 0248: CHUNSOFT, Ichor
 - Dex 0249: CHUNSOFT, G〜
 - Dex 0250: CHUNSOFT, CamusZekeSirius
 - Dex 0252: CHUNSOFT

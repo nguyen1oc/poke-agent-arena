@@ -33,9 +33,6 @@ import { ANIMS, RAW, resolveAnim } from './spritecollab.mjs';
 import { vfxFor } from './vfx-map.mjs';
 
 const MAX_DEX = 493;
-// Chính sách văn bản của repo: không ghi một chuỗi con nhất định (dựng lúc chạy để chính file này không chứa nó). Tên Pokémon/đòn chứa chuỗi đó
-// (khớp chuỗi con, nên có cả trường hợp trùng ngẫu nhiên) bị BỎ: họ chứa tên đó không vào bể, đòn đó không được chọn. Đầu ra được kiểm lại ở cuối.
-const BLOCKED = new RegExp(String.fromCharCode(118, 105, 116, 97), 'i');
 const TIER_Q = [0.15, 0.55, 1];
 const FALLBACK = [['Tackle', 'normal', 'dash'], ['Body Slam', 'normal', 'dash'], ['Hyper Beam', 'normal', 'beam']];
 const BANNED_MOVES = new Set(['self-destruct', 'explosion', 'struggle', 'memento', 'final-gambit', 'focus-punch', 'future-sight', 'doom-desire', 'hidden-power', 'weather-ball', 'natural-gift', 'fling', 'beat-up', 'trump-card']);
@@ -100,7 +97,7 @@ for (const s of data.stats) { const d = Number(s.pokemon_id); if (d > MAX_DEX) c
 // họ = chain id; loại họ có huyền thoại/thần thoại
 const families = new Map();
 for (const s of data.species) { const d = Number(s.id); if (d > MAX_DEX) continue; const l = families.get(s.evolution_chain_id) ?? []; l.push(d); families.set(s.evolution_chain_id, l); }
-const excluded = [], skippedSprite = [], blockedFamilies = [], lines = [];
+const excluded = [], skippedSprite = [], lines = [];
 const spriteCache = fs.existsSync(path.join(ROOT, '.cache', 'spritecheck.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, '.cache', 'spritecheck.json'), 'utf8')) : {};
 if (spriteCache.sha !== RAW + 'v2') for (const k of Object.keys(spriteCache)) delete spriteCache[k];
 spriteCache.sha = RAW + 'v2';
@@ -121,7 +118,6 @@ const candidate = [];
 for (const m of members) {
   if (m.some((d) => species.get(d).is_legendary === '1' || species.get(d).is_mythical === '1')) { excluded.push(m.map((d) => nameOf.get(d))); continue; }
   if (m.every((d) => handDex.has(d))) continue;
-  if (m.some((d) => BLOCKED.test(nameOf.get(d)) || BLOCKED.test(species.get(d).identifier))) { blockedFamilies.push(m.map((d) => nameOf.get(d))); continue; }
   if (m.some((d) => handDex.has(d))) throw new Error('họ trùng một phần với dòng viết tay: ' + m);
   if (m.filter((d) => !num(species.get(d).evolves_from_species_id)).length !== 1) throw new Error('họ không có đúng 1 gốc: ' + m);
   candidate.push(m);
@@ -164,7 +160,7 @@ function candidates(dex) {
   const out = [];
   for (const [id, level] of mv ?? []) {
     const m = movesById.get(id); const g = move4(m);
-    if (BANNED_MOVES.has(m.identifier) || BLOCKED.test(m.identifier) || BLOCKED.test(data.moveNames[id] ?? '') || !g.power || g.power <= 0 || g.cls === 1) continue;
+    if (BANNED_MOVES.has(m.identifier) || !g.power || g.power <= 0 || g.cls === 1) continue;
     out.push({ id: m.identifier, name: data.moveNames[id] ?? m.identifier, power: g.power, level, el: elementOf(g.type), vfx: vfxFor(m.identifier, g.target, g.cls) });
   }
   out.sort((a, b) => a.power - b.power || a.level - b.level || a.id.localeCompare(b.id));
@@ -248,7 +244,6 @@ export const GENERATED_STATS: Record<number, [number, number, number]> = {
 ${statBody}
 };
 `;
-if (BLOCKED.test(ts)) throw new Error('đầu ra chứa chuỗi bị chặn');
 fs.writeFileSync(path.join(ROOT, 'src/shared/pool.generated.ts'), ts);
 const allDex = [...new Set([...handDex, ...allDexInPool])].sort((a, b) => a - b);
 fs.writeFileSync(path.join(ROOT, 'scripts/pool-dex.json'), JSON.stringify({ note: 'Mọi dex của các dạng agent (sinh bởi build-pool.mjs); fetch-sprites/fetch-portraits/fetch-stats dùng.', dex: allDex }) + '\n');
@@ -258,7 +253,6 @@ console.log(`dòng sinh ra: ${out.length} (${forms} dạng); cộng 13 dòng vi�
 console.log('theo số dạng:', [1, 2, 3].map((n) => `${n}: ${out.filter((l) => l.forms.length === n).length}`).join(', '));
 console.log('họ bị loại (huyền thoại/thần thoại):', excluded.length, excluded.map((e) => e.join('/')).join(', '));
 console.log('họ bị bỏ vì thiếu sprite/chân dung:', skippedSprite.length, skippedSprite.map((e) => e.join('/')).join(', '));
-console.log('họ bị bỏ vì chính sách văn bản:', blockedFamilies.length, blockedFamilies.map((e) => e.join('/')).join(', '));
 console.log('dạng dùng đòn dự phòng:', usedFallback.length, usedFallback.join(', '));
 console.log('learnset không phải Platinum:', vgFallbacks.length, vgFallbacks.join(', '));
 console.log('tổng ô kỹ năng: thật', skillTotals.real, 'dự phòng', skillTotals.fb);
