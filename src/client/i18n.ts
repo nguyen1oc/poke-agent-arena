@@ -70,7 +70,7 @@ const vi = {
   'p.noteAll': 'Mỗi cặp (agent + Pokémon) có thanh XP riêng. Đổi Pokémon: cặp mới bắt đầu từ Lv 1 (hoặc XP cũ nếu từng dùng); đổi lại thì khôi phục.',
   'p.foldShow': 'Hiện {n} agent dựng sẵn chưa từng dùng', 'p.foldHide': 'Ẩn {n} agent dựng sẵn chưa từng dùng',
   'p.close': 'Đóng', 'p.noXp': 'Chưa tính XP cho đến khi bấm "Bắt đầu".', 'p.start': 'Bắt đầu',
-  'p.unused': ' · chưa dùng', 'p.none': 'Chưa chọn', 'p.pickOne': 'Chọn một Pokémon:', 'p.change': 'Đổi Pokémon:',
+  'p.unused': ' · chưa dùng', 'p.none': 'Chưa chọn', 'p.pickOne': 'Chọn một Pokémon:', 'p.change': 'Đổi Pokémon:', 'p.search': 'Tìm tên Pokémon...', 'p.allGen': 'Mọi thế hệ', 'p.gen': 'Thế hệ {n}', 'p.allType': 'Mọi hệ', 'p.count': '{n}/{total}', 'p.noMatch': 'Không có Pokémon nào khớp.',
   'p.warn': 'Lưu ý: dòng này cũng đang gán cho {names}. Vẫn dùng được, nhưng mỗi cặp có XP riêng.',
   'src.user': 'của bạn', 'src.plugin': 'plugin', 'src.project': 'dự án', 'src.builtin': 'dựng sẵn', 'src.seen': 'đã dùng',
   // tên agent
@@ -161,7 +161,7 @@ const en: Record<Key, string> = {
   'p.noteAll': 'Each (agent + Pokémon) pair has its own XP bar. Switching Pokémon starts the new pair at Lv 1 (or its old XP if used before); switching back restores it.',
   'p.foldShow': 'Show {n} unused built-in agents', 'p.foldHide': 'Hide {n} unused built-in agents',
   'p.close': 'Close', 'p.noXp': 'No XP is counted until you press "Start".', 'p.start': 'Start',
-  'p.unused': ' · not used yet', 'p.none': 'Not chosen', 'p.pickOne': 'Choose a Pokémon:', 'p.change': 'Change Pokémon:',
+  'p.unused': ' · not used yet', 'p.none': 'Not chosen', 'p.pickOne': 'Choose a Pokémon:', 'p.change': 'Change Pokémon:', 'p.search': 'Search Pokémon...', 'p.allGen': 'All generations', 'p.gen': 'Gen {n}', 'p.allType': 'All types', 'p.count': '{n}/{total}', 'p.noMatch': 'No Pokémon match.',
   'p.warn': 'Note: this line is also assigned to {names}. You can still use it, but each pair has its own XP.',
   'src.user': 'yours', 'src.plugin': 'plugin', 'src.project': 'project', 'src.builtin': 'built-in', 'src.seen': 'seen',
   'agent.main': 'Main agent', 'agent.coder': 'Coder', 'agent.researcher': 'Researcher', 'agent.code-reviewer': 'Reviewer', 'agent.data-auditor': 'Data auditor',

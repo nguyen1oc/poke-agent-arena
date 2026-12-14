@@ -112,7 +112,7 @@ D_prompt = tổng D_msg của cả đội trong prompt đó
 
 ### Bể Pokémon
 
-Bể gồm mọi họ tiến hóa Thế hệ 1-4 (dex quốc gia 1-493), trừ Pokémon huyền thoại và thần thoại (chỉ xuất hiện làm boss): 13 dòng viết tay (các con khởi đầu và Gastly) cùng phần còn lại do script sinh từ dữ liệu PokeAPI vào `src/shared/pool.generated.ts`. Mỗi dòng có 1 đến 3 dạng, gồm cả Pokémon baby (Pichu, Togepi...) và Pokémon không tiến hóa. Họ rẽ nhánh thì dòng chính đi theo nhánh có số dex nhỏ nhất (Eevee thành Vaporeon, Poliwag thành Poliwrath), mỗi nhánh còn lại là một dòng riêng (Jolteon, Politoed...), nên không Pokémon nào xuất hiện hai lần. Kỹ năng lấy từ các đòn level-up thật của từng dạng (learnset Platinum), ánh xạ sang hệ và hiệu ứng; Pokémon không có đòn level-up gây sát thương (Ditto, Wobbuffet, Unown...) dùng Tackle, Body Slam và Hyper Beam.
+Bể gồm mọi họ tiến hóa Thế hệ 1-4 (dex quốc gia 1-493), trừ Pokémon huyền thoại và thần thoại (chỉ xuất hiện làm boss): 13 dòng viết tay (các con khởi đầu và Gastly) cùng phần còn lại do script sinh từ dữ liệu PokeAPI vào `src/shared/pool.generated.ts`. Mỗi dòng có 1 đến 3 dạng, gồm cả Pokémon baby (Pichu, Togepi...) và Pokémon không tiến hóa. Họ rẽ nhánh thì dòng chính đi theo nhánh có số dex nhỏ nhất (Eevee thành Vaporeon, Poliwag thành Poliwrath), mỗi nhánh còn lại là một dòng riêng (Jolteon, Politoed...), nên không Pokémon nào xuất hiện hai lần. Kỹ năng lấy từ các đòn level-up thật của từng dạng (learnset Platinum), ánh xạ sang hệ và hiệu ứng; Pokémon không có đòn level-up gây sát thương (Ditto, Wobbuffet, Unown...) dùng Tackle, Body Slam và Hyper Beam. Màn chọn có ô tìm kiếm và bộ lọc theo thế hệ, theo hệ.
 
 ### XP và tiến hóa
 

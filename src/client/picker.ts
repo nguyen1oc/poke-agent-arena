@@ -1,15 +1,27 @@
 // Màn chọn Pokémon cho từng agent (kiểu hộp thoại PMD, tiếng Việt). Gọi backend qua Transport.
-import { LINES, LINE_ORDER, XP, agentLabel, pairKey, type Element } from '../shared/config';
+import { LINES, LINE_ORDER, ELEMENT_COLORS, agentLabel, evolveLevelsFor, pairKey, type Element } from '../shared/config';
 import { esc } from './esc';
 import type { XpInfo } from '../shared/types';
 import { elName } from './pxui';
 import { applyStatic, onLang, t, type Key } from './i18n';
 import { afterClose } from './popup';
-import { ELEMENT_COLORS } from '../shared/config';
 import type { AgentInfo, Transport } from './transport';
 
 const srcName = (s: string) => (s === 'main' ? t('agent.main') : ['user', 'plugin', 'project', 'builtin', 'seen'].includes(s) ? t(('src.' + s) as Key) : s);
 const pad = (n: number) => String(n).padStart(4, '0');
+/** Thế hệ (1-4) của một dex quốc gia. */
+export const genOfDex = (dex: number) => (dex <= 151 ? 1 : dex <= 251 ? 2 : dex <= 386 ? 3 : 4);
+/** Hệ chính của dòng (để lọc). */
+export const lineElement = (id: string): Element => LINES[id].el ?? LINES[id].skills[1][0].el;
+const TYPE_FILTERS: Element[] = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel'];
+/** Lọc bể theo tên (khớp mọi dạng, không phân biệt hoa thường), thế hệ (0 = tất cả) và hệ ('' = tất cả). */
+export function filterLines(q: string, gen: number, type: string, order: string[] = LINE_ORDER): string[] {
+  const s = q.trim().toLowerCase();
+  return order.filter((id) => {
+    const l = LINES[id];
+    return (!gen || genOfDex(l.forms[0].dex) === gen) && (!type || lineElement(id) === type) && (!s || id.includes(s) || l.forms.some((f) => f.name.toLowerCase().includes(s)));
+  });
+}
 
 /** Ô xem trước cố định cho MỌI dạng (đơn vị pixel sprite): bao đủ dạng lớn nhất (32x38 pixel nhìn thấy), chân đứng trên một đường nền chung. */
 export const CELL_W = 44, CELL_H = 48, BASE_Y = 45;
@@ -53,6 +65,7 @@ export class Picker {
   private root = document.createElement('div');
   private agents: AgentInfo[] = []; private started = false; private sel = 'main'; private showBuiltin = false;
   private previews: Preview[] = [];
+  private q = ''; private gen = 0; private typeF = ''; private gridTop = 0;
   onClose: () => void = () => {};
   constructor(private tr: Transport, private getXp: (key: string) => XpInfo | undefined, private unit: () => number) {
     this.root.id = 'picker'; this.root.className = 'hidden'; document.body.appendChild(this.root);
@@ -94,11 +107,33 @@ export class Picker {
       <div class="pfoot">${this.started ? `<button class="btn" data-close="1">${esc(t('p.close'))}</button>` : `<span class="pwarn">${esc(t('p.noXp'))}</span><button class="btn go" data-start="1">${esc(t('p.start'))}</button>`}</div></div>`;
     applyStatic(this.root);
     this.root.querySelectorAll<HTMLElement>('[data-agent]').forEach((b) => b.addEventListener('click', () => { this.sel = b.dataset.agent!; this.render(); }));
-    this.root.querySelectorAll<HTMLElement>('[data-line]').forEach((b) => b.addEventListener('click', () => void this.choose(b.dataset.line!)));
+    this.bindGrid();
     this.root.querySelector('[data-fold]')?.addEventListener('click', () => { this.showBuiltin = !this.showBuiltin; this.render(); });
     this.root.querySelector('[data-close]')?.addEventListener('click', () => this.close());
     this.root.querySelector('[data-start]')?.addEventListener('click', async () => { const r = await this.tr.cmd({ c: 'start' }); this.apply(r); this.close(); });
     cur?.line && this.mountPreviews(LINES[cur.line].forms.map((f) => f.dex));
+  }
+  /** Gán sự kiện cho vùng chọn dòng: ô bấm (ủy quyền), ô tìm kiếm và hai bộ lọc chỉ vẽ lại lưới, không vẽ lại cả màn (giữ ô nhập). */
+  private bindGrid() {
+    const grid = this.root.querySelector<HTMLElement>('.lgrid'); if (!grid) return;
+    const sc = this.root.querySelector<HTMLElement>('.pdetail'); if (sc) sc.scrollTop = this.gridTop;
+    const refill = () => { const a = this.agents.find((x) => x.id === this.sel); grid.innerHTML = this.gridCells(a?.line ?? ''); const n = this.root.querySelector('.lcount'); if (n) n.textContent = this.countText(); };
+    grid.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-line]'); if (b) { this.gridTop = sc?.scrollTop ?? 0; void this.choose(b.dataset.line!); } });
+    this.root.querySelector<HTMLInputElement>('.lsearch')?.addEventListener('input', (e) => { this.q = (e.target as HTMLInputElement).value; refill(); });
+    this.root.querySelector<HTMLSelectElement>('.lgen')?.addEventListener('change', (e) => { this.gen = Number((e.target as HTMLSelectElement).value); refill(); });
+    this.root.querySelector<HTMLSelectElement>('.ltype')?.addEventListener('change', (e) => { this.typeF = (e.target as HTMLSelectElement).value; refill(); });
+  }
+  private countText() { return t('p.count', { n: filterLines(this.q, this.gen, this.typeF).length, total: LINE_ORDER.length }); }
+  private gridCells(cur: string) {
+    const ids = filterLines(this.q, this.gen, this.typeF);
+    if (!ids.length) return `<p class="pnote">${esc(t('p.noMatch'))}</p>`;
+    // ảnh nạp lười (loading=lazy): bể hàng trăm dòng nhưng chỉ nạp ô đang thấy
+    return ids.map((id) => `<button class="lcell${id === cur ? ' sel' : ''}" data-line="${esc(id)}" title="${esc(LINES[id].forms.map((f) => f.name).join(' > '))}"><img loading="lazy" decoding="async" src="${this.portrait(LINES[id].forms[0].dex)}" alt=""><small>${esc(LINES[id].forms[0].name)}</small></button>`).join('');
+  }
+  private filterBar() {
+    const gens = [0, 1, 2, 3, 4].map((g) => `<option value="${g}"${g === this.gen ? ' selected' : ''}>${esc(g ? t('p.gen', { n: g }) : t('p.allGen'))}</option>`).join('');
+    const types = [['', t('p.allType')], ...TYPE_FILTERS.map((e) => [e, elName(e)])].map(([v, n]) => `<option value="${v}"${v === this.typeF ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    return `<div class="lfilter"><input type="search" class="lsearch" value="${esc(this.q)}" placeholder="${esc(t('p.search'))}" aria-label="${esc(t('p.search'))}" maxlength="30"><select class="lgen" aria-label="${esc(t('p.allGen'))}">${gens}</select><select class="ltype" aria-label="${esc(t('p.allType'))}">${types}</select><span class="lcount">${esc(this.countText())}</span></div>`;
   }
   private mountPreviews(dexes: number[]) {
     dexes.forEach((dex, i) => { const c = this.root.querySelector<HTMLCanvasElement>(`#pv${i}`); if (c) this.previews.push(new Preview(c, dex, Math.max(2, this.unit()))); });
@@ -111,15 +146,15 @@ export class Picker {
     const l = a.line ? LINES[a.line] : null;
     const key = this.pair(a); const x = key ? this.getXp(key) : undefined;
     const others = a.line ? this.agents.filter((o) => o.id !== a.id && o.line === a.line).map((o) => agentLabel(o.id)) : [];
-    const grid = LINE_ORDER.map((id) => `<button class="lcell${id === a.line ? ' sel' : ''}" data-line="${id}" title="${esc(LINES[id].forms[0].name)}"><img src="${this.portrait(LINES[id].forms[0].dex)}" alt=""><small>${esc(LINES[id].forms[0].name)}</small></button>`).join('');
+    const grid = `${this.filterBar()}<div class="lgrid">${this.gridCells(a.line ?? '')}</div>`;
     const warn = others.length ? `<p class="pwarn">${esc(t('p.warn', { names: others.join(', ') }))}</p>` : '';
-    if (!l) return `<h3>${esc(agentLabel(a.id))}</h3><p>${esc(t('p.pickOne'))}</p><div class="lgrid">${grid}</div>`;
-    const lv = [1, XP.evolveLevels[0], XP.evolveLevels[1]];
+    if (!l) return `<h3>${esc(agentLabel(a.id))}</h3><p>${esc(t('p.pickOne'))}</p>${grid}`;
+    const lv = [1, ...evolveLevelsFor(l.forms.length)];
     const forms = l.forms.map((f, i) => `<div class="stage"><canvas id="pv${i}"></canvas><b>${esc(f.name)}</b><small>Lv ${lv[i]}+</small></div>`).join('<span class="arrow">&gt;</span>');
     const sk = ([1, 2, 3] as const).map((t) => `<tr><th>K${t}</th>${l.skills[t].map((s) => `<td><span class="tb" style="--tc:${ELEMENT_COLORS[s.el as Element]}">${elName(s.el as Element)}</span> ${esc(s.name)}</td>`).join('')}</tr>`).join('');
     return `<h3>${esc(agentLabel(a.id))} + ${esc(l.forms[0].name)} <span class="plv">${x ? (x.max ? 'MAX' : 'Lv ' + x.level + ' · ' + Math.floor(x.xp) + ' XP') : 'Lv 1 · 0 XP'}</span></h3>
-      <div class="stages">${forms}</div>
+      <div class="stages" style="grid-template-columns:${l.forms.map(() => '1fr').join(' auto ')}">${forms}</div>
       <table class="skills"><tr><th></th>${l.forms.map((f) => `<th>${esc(f.name)}</th>`).join('')}</tr>${sk}</table>
-      <p class="plabel">${esc(t('p.change'))}</p><div class="lgrid">${grid}</div><div class="pwslot">${warn}</div>`;
+      <p class="plabel">${esc(t('p.change'))}</p>${grid}<div class="pwslot">${warn}</div>`;
   }
 }

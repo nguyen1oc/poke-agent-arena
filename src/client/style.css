@@ -123,6 +123,9 @@ select option { background: #12205a; color: #fff; }
 .stage { display: flex; flex-direction: column; align-items: center; min-width: 0; } .stage small { color: var(--dim); } .arrow { color: var(--gold); align-self: center; }
 .skills { width: 100%; border-collapse: collapse; font-size: .78em; margin: var(--px) 0; } .skills th, .skills td { border: var(--px) solid #28387a; padding: 0 calc(var(--u) * 1px); text-align: left; font-weight: normal; } .skills th { color: var(--gold); }
 .plabel { margin: calc(var(--u) * 2px) 0 var(--px); color: var(--dim); font-size: .8em; }
+.lfilter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--px); margin: var(--px) 0; } .lfilter select { max-width: calc(var(--u) * 46px); } .lcount { color: var(--dim); font-size: .75em; margin-left: auto; }
+.lsearch { font: inherit; color: var(--txt); background: #0a1038; border: var(--px) solid #3a4c90; border-radius: 0; padding: 0 calc(var(--u) * 2px); width: calc(var(--u) * 60px); min-width: 0; } .lsearch:focus-visible { outline: calc(var(--u) * 1px) dashed var(--gold); }
+.lgrid { max-height: calc(var(--u) * 90px); overflow-y: auto; align-content: start; } .lgrid .pnote { grid-column: 1 / -1; }
 .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 24px), 1fr)); gap: var(--px); }
 .lcell { font: inherit; background: #0a1038; border: var(--px) solid #3a4c90; color: var(--txt); cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: var(--px); border-radius: 0; }
 .lcell img { width: calc(var(--u) * 14px); height: calc(var(--u) * 14px); } .lcell small { font-size: .65em; } .lcell.sel { border-color: var(--gold); background: #1c2c7a; } .lcell:hover { filter: brightness(1.25); }
