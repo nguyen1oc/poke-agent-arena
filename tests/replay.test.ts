@@ -126,7 +126,6 @@ describe('chiếu lại: thứ tự, nhiều boss, XP giữ, luật không phạ
   it('subagent chưa có Pokémon: tự gán ngẫu nhiên ngay, không viên nang, không hỏi; XP cộng thẳng vào cặp', () => {
     const dir = tmpDir(); const st = firstRun(dir); history(dir, { msgs: 60 }); const A = mkArena(dir, st); A.init();
     const { evs } = run(A, 'replay');
-    expect(evs.some((e: any) => e.t === 'summon' && 'pending' in e)).toBe(false);
     expect(evs.some((e) => (e as any).t === 'replayAsk' || (e as any).t === 'resolve')).toBe(false);
     expect(A.game.assign.coder).toBeTruthy(); expect(A.game.assign.researcher).toBeTruthy();
     expect(A.game.xp['coder+' + A.game.assign.coder]).toBeGreaterThan(0); expect(A.game.xp['researcher+' + A.game.assign.researcher]).toBeGreaterThan(0);

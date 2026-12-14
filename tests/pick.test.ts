@@ -29,10 +29,9 @@ describe('gán Pokémon ngẫu nhiên ngay từ đầu (không hỏi, không gi�
     const o = start(g, 1); const s = of(o, 'summon').find((e) => !e.main)!; const a = of(o, 'assign');
     expect(a).toHaveLength(1); expect(a[0]).toMatchObject({ agent: 'coder', auto: true });
     expect(g.assign.coder).toBe(a[0].line); expect(g.assign.coder).not.toBe(g.assign.main);
-    expect(s.key).toBe('coder+' + g.assign.coder); expect(Object.keys(s)).not.toContain('pending');
+    expect(s.key).toBe('coder+' + g.assign.coder);
     expect(xp(g, s.key)).toBe(XP.perSubagentInvocation);
     expect(of(hit(g, 1), 'damage')[0].key).toBe(s.key);
-    expect(JSON.stringify(g.snapshot())).not.toContain('pending');
   });
   it('không giới hạn số lượng: 20 loại khác nhau đều được gán, 12 dòng đầu không trùng nhau', () => {
     const { g } = mkGame();
@@ -116,7 +115,6 @@ describe('Arena: gán tự động qua đường thật', () => {
     writeMain(dir, 'aaaaaaaa-1111', [asstLine(clock, 'm1', { output_tokens: 5 })]);
     writeSub(dir, 'aaaaaaaa-1111', 'agent-bbbb2222', 'coder', [asstLine(clock + 1, 'x1', { output_tokens: 300 }, [toolUse('Read')])]);
     clock += 1000; a.poll(); clock += 3000; a.poll();
-    expect(evs.some((e) => e.t === 'summon' && JSON.stringify(e).includes('pending'))).toBe(false);
     expect(a.game.assign.coder).toBeTruthy(); expect(evs.some((e) => e.t === 'assign' && (e as any).agent === 'coder' && (e as any).auto)).toBe(true);
     const other = LINE_ORDER.find((l) => l !== a.game.assign.coder && l !== a.game.assign.main)!;
     a.assign('coder', other); a.stop();

@@ -142,8 +142,6 @@ select option { background: #12205a; color: #fff; }
 .card .bars, .card .bar, .card .bar .track { min-width: 0; max-width: 100%; }
 .card .bar .track { flex: 1 1 0; }
 .card .nums { min-width: 0; }
-.card.pend .pt { background: #0a1038; box-shadow: 0 0 0 var(--px) #c8cce4; }
-.card.pend .n { color: #c8cce4; }
 
 
 /* thẻ: mỗi dòng chỉ một phần tử co giãn nên không thể tràn khỏi khung */

@@ -8,7 +8,6 @@ import { DAMAGE, PERF, QUALITY, REPLAY, type QualityId } from '../shared/config'
 import { fmtN, getLang, locale, onLang, t, type Key } from './i18n';
 import { bossDef, bossLoop, bossName } from './boss';
 import { badge, installUi } from './pxui';
-import { ballURL } from './pixel';
 import { HpBarView } from './hpbar';
 import { ListPopup, type Row } from './popup';
 
@@ -17,7 +16,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 export interface CardData {
   id: string; color: string; name: string; role: string; level: string; xpRatio: number; dex: number;
   xpText: string; tokens: number; mana: number; rest: boolean; session: string;
-  hpFrac: number; hpText: string; fainted: boolean; pending?: boolean;
+  hpFrac: number; hpText: string; fainted: boolean;
 }
 const fmt = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n)));
 const portrait = (dex: number) => `/portraits/${String(dex).padStart(4, '0')}/Normal.png`;
@@ -184,8 +183,7 @@ export class Hud {
       }
       el.style.setProperty('--c', c.color);
       el.classList.toggle('rest', c.rest && !c.fainted); el.classList.toggle('faint', c.fainted);
-      el.classList.toggle('pend', !!c.pending);
-      const img = el.querySelector('.pt') as HTMLImageElement; const src = c.pending ? ballURL() : portrait(c.dex); if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; img.style.visibility = 'visible'; img.onerror = () => (img.style.visibility = 'hidden'); }
+      const img = el.querySelector('.pt') as HTMLImageElement; const src = portrait(c.dex); if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; img.style.visibility = 'visible'; img.onerror = () => (img.style.visibility = 'hidden'); }
       const set = (sel: string, w: number, color?: string) => { const f = el!.querySelector(sel + ' .fill') as HTMLElement; f.style.width = Math.round(q4(w) * 100) + '%'; if (color) f.style.background = color; };
       this.cardBars.get(c.id)!.set(c.hpFrac, !this.cardSnap, c.fainted);
       set('.xp', c.xpRatio); set('.mana', c.mana);

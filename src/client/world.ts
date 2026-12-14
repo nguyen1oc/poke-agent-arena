@@ -6,7 +6,7 @@ import type { BossState, CreatureInfo, GameEvent, XpInfo } from '../shared/types
 import { BOSS_Z, BossActor, bossDef, bossName, densestCentroid } from './boss';
 import { Environment } from './env';
 import { Post } from './post';
-import { paintBall, paintShadow } from './pixel';
+import { paintShadow } from './pixel';
 import { Hud, type CardData } from './hud';
 import { esc } from './esc';
 import { typeIconURL, unitFor } from './pxui';
@@ -42,7 +42,7 @@ interface Creature {
   evo: { t: number; from: number; to: number } | null;
   casts: CastRec[]; tokens: number; mana: number; lvFlash: number; downUntil: number; combo: { n: number; at: number }; skillAt: number; skillName: string;
   plate: HTMLElement; headY: number; hitAt: number; healFlash: number; pl: Record<string, string>; hp: HpBarView; plateW: number; hpSnap: boolean; invuln: number;
-  pending: boolean; agent: string; ball: THREE.Mesh; phase: number; hopT: number; nextHop: number; zNext: number; wobbleT: number; nextWobble: number;
+  phase: number; hopT: number; nextHop: number; zNext: number;
   frac: number; fainted: boolean; bar: THREE.Group; barFg: THREE.Mesh; barBg: THREE.Mesh; barIn: THREE.Mesh; barTick: THREE.Mesh; leavePending: boolean; reviveFx: number;
 }
 
@@ -62,7 +62,6 @@ export class World {
   private slots: (string | null)[] = [];
   private baseParticles = 1; private crowd = 1; private rows = rowsFor(1); private envScale = 1; private tEnvScale = 1; private limTop = 0; private limBot = 1e9; private fitMul = 1; private fitShift = 0; private fitInit = false; private autoZoom = 1; private tAutoZoom = 1;
   private barMats = { bg: new THREE.MeshBasicMaterial({ color: 0x0a0c1c, depthTest: true, transparent: true }), inn: new THREE.MeshBasicMaterial({ color: 0x2a2f55, depthTest: true, transparent: true }), grn: new THREE.MeshBasicMaterial({ color: 0x59d36b, depthTest: true, transparent: true }), yel: new THREE.MeshBasicMaterial({ color: 0xffcf5c, depthTest: true, transparent: true }), red: new THREE.MeshBasicMaterial({ color: 0xff5a5f, depthTest: true, transparent: true }), gry: new THREE.MeshBasicMaterial({ color: 0x555566, depthTest: true, transparent: true }) };
-  private ballGeo = new THREE.PlaneGeometry(16, 16).translate(0, 8, 0); private ballMat = new THREE.MeshBasicMaterial({ map: paintBall().texture(), alphaTest: 0.5, side: THREE.DoubleSide });
   private tickMats = new Map<string, THREE.MeshBasicMaterial>(); private ringMats = new Map<string, THREE.MeshBasicMaterial>();
   private barGeo = new THREE.PlaneGeometry(1, 1); private barGeoL = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0); private ringGeo = new THREE.RingGeometry(1.25, 1.45, 4, 1, Math.PI / 4);
   xp = new Map<string, XpInfo>();
@@ -235,7 +234,7 @@ export class World {
   private envScaleFor(n: number) { return n <= 8 ? 1 : n <= 16 ? 1.3 : n <= 28 ? 1.55 : 1.8; }
   /** Hướng boss nhìn: main còn sống thì về main; main gục thì về trọng tâm nhóm đông nhất; không ai sống thì giữ hướng cũ. */
   private aimBoss() {
-    const live = [...this.creatures.values()].filter((c) => c.slot >= 0 && !c.fainted && !c.pending);
+    const live = [...this.creatures.values()].filter((c) => c.slot >= 0 && !c.fainted);
     const main = live.find((c) => c.main);
     const p = main ? { x: main.home.x, z: main.home.z } : densestCentroid(live.map((c) => ({ x: c.home.x, z: c.home.z })));
     if (!p) { return; }
@@ -247,10 +246,9 @@ export class World {
   private visibleOf(c: Creature) { return c.slot >= 0 && (c.main || !this.filter || c.session === this.filter); }
   private formOf(c: Creature, stage = c.stage) { return entryOf(c.key).forms[stage]; }
 
-  private makeCreature(info: { id: string; key: string; session: string; main: boolean; pending?: boolean; agent?: string }): Creature {
-    const pending = !!info.pending; const pk = pending ? '~pending' : info.key; const pcol = pending ? '#c8cce4' : entryOf(info.key).color;
+  private makeCreature(info: { id: string; key: string; session: string; main: boolean }): Creature {
+    const pk = info.key; const pcol = entryOf(info.key).color;
     const group = new THREE.Group(); const actor = new SpriteActor(this.lib); group.add(actor.mesh);
-    const ball = new THREE.Mesh(this.ballGeo, this.ballMat); ball.frustumCulled = false; ball.visible = false; group.add(ball);
     const shadow = this.blob(1.6); this.scene.add(shadow);
     let rm = this.ringMats.get(pk); if (!rm) { rm = new THREE.MeshBasicMaterial({ color: pcol, transparent: true, opacity: 0.6, side: THREE.DoubleSide }); this.ringMats.set(pk, rm); }
     const ring = new THREE.Mesh(this.ringGeo, rm);
@@ -266,7 +264,7 @@ export class World {
     const c: Creature = {
       ...info, group, actor, shadow, ring, slot: -1, ord: 1, home: new THREE.Vector3(), offset: new THREE.Vector3(), facing: new THREE.Vector3(0, 0, -1),
       plate: undefined as unknown as HTMLElement, headY: 4, hitAt: -99, healFlash: 0, pl: {}, hp: undefined as unknown as HpBarView, plateW: 40, hpSnap: false, invuln: 0,
-      pending, agent: info.agent ?? '', ball, phase: Math.random() * 10, hopT: -1, nextHop: this.time + 1.5 + Math.random() * 6, zNext: this.time + 2 + Math.random() * 3, wobbleT: -1, nextWobble: this.time + 1 + Math.random() * 2,
+      phase: Math.random() * 10, hopT: -1, nextHop: this.time + 1.5 + Math.random() * 6, zNext: this.time + 2 + Math.random() * 3,
       downUntil: 0, combo: { n: 0, at: -99 }, skillAt: -9, skillName: '',
       stage, appear: 0, leaving: 0, resting: false, lastActive: this.time, hurt: 0, stun: 0, cast: 0, castAnim: 'Shoot', dashT: -1, dashDur: 0, dashDist: 0, evo: null,
       casts: [], tokens: 0, mana: 0, lvFlash: 0, frac: 1, fainted: false, bar, barFg, barBg, barIn, barTick, leavePending: false, reviveFx: 0,
@@ -279,7 +277,7 @@ export class World {
     let s = this.slots.indexOf(null); if (s < 0) { s = this.slots.length; this.slots.push(null); }
     this.slots[s] = c.id; c.slot = s; this.slotPos(s, c.home); return true;
   }
-  private summon(info: { id: string; key: string; session: string; main: boolean; frac?: number; fainted?: boolean; pending?: boolean; agent?: string }, resumed: boolean, instant = false) {
+  private summon(info: { id: string; key: string; session: string; main: boolean; frac?: number; fainted?: boolean }, resumed: boolean, instant = false) {
     this.sessions.add(info.session);
     let c = this.creatures.get(info.id);
     if (c) { c.leaving = 0; if (c.slot < 0) this.assignSlot(c); return c; }
@@ -344,8 +342,7 @@ export class World {
     
     // thanh HP pixel ngay trên đầu sprite thấy được (đo bằng pixel nhìn thấy, không phải khung); có kiểm tra độ sâu nên sinh vật đứng trước che được thanh của con đứng sau
     const idle = this.lib.get(c.actor.dex, 'Idle'); const yF = 1 / Math.cos(this.elev);
-    const BALL_K = 1;
-    const topY = c.pending ? 16 * BALL_K * PX * yF * sc : idle ? (idle.ground - idle.top) * PX * sc * yF : 4;
+    const topY = idle ? (idle.ground - idle.top) * PX * sc * yF : 4;
     c.bar.position.set(0, topY + 3 * PX * yF, 0.6);
     const W = (this.crowd < 0.5 ? 18 : this.crowd < 1 ? 22 : 26) * PX, Hh = 5 * PX * yF; // đông thì thanh hẹp hơn để không chồng lên hàng xóm
     c.barBg.scale.set(W, Hh, 1); c.barBg.position.set(0, 0, 0); c.barIn.scale.set(W - 2 * PX, Hh - 2 * PX * yF, 1); c.barIn.position.z = c.barIn.userData.z;
@@ -373,23 +370,14 @@ export class World {
     const calm = !c.evo && c.cast <= 0 && c.hurt <= 0 && c.stun <= 0 && c.dashT < 0;
     let lift = 0;
     if (calm && !c.fainted) {
-      if (c.pending || (a.frames > 0 && a.frames < 6)) lift += Math.round(1 + Math.sin(this.time * 2.2 + c.phase));
+      if ((a.frames > 0 && a.frames < 6)) lift += Math.round(1 + Math.sin(this.time * 2.2 + c.phase));
       if (c.hopT < 0 && this.time >= c.nextHop) c.hopT = 0;
-      if (c.hopT >= 0) { c.hopT += dt; const k = c.hopT / 0.42; if (k >= 1) { c.hopT = -1; c.nextHop = this.time + (c.pending ? 2.5 : 4) + Math.random() * 7; } else lift += Math.round(5 * 4 * k * (1 - k)); }
+      if (c.hopT >= 0) { c.hopT += dt; const k = c.hopT / 0.42; if (k >= 1) { c.hopT = -1; c.nextHop = this.time + 4 + Math.random() * 7; } else lift += Math.round(5 * 4 * k * (1 - k)); }
     } else if (c.fainted && !c.evo) {
       lift = Math.round(0.5 + 0.5 * Math.sin(this.time * 1.2 + c.phase)) - 1;
       if (this.time >= c.zNext) { c.zNext = this.time + 2.4 + Math.random() * 1.6; this.floater(c.group.position.clone().setY(3.4 * sc), 'z', 'miss', '#a8b0d8'); }
     }
     a.lift = lift; c.headY = topY + lift * PX * sc * yF;
-    if (c.pending) { // viên nang: lắc trái phải theo bước pixel thỉnh thoảng
-      a.mesh.visible = false;
-      if (c.wobbleT < 0 && this.time >= c.nextWobble) c.wobbleT = 0;
-      let wx = 0; if (c.wobbleT >= 0) { c.wobbleT += dt; if (c.wobbleT > 0.7) { c.wobbleT = -1; c.nextWobble = this.time + 1.6 + Math.random() * 2.4; } else wx = [-2, 0, 2, 0][Math.floor(c.wobbleT * 14) % 4]; }
-      const bs = PX * BALL_K * sc;
-      c.ball.visible = true; c.ball.scale.set(bs, bs * yF, 1); c.ball.position.set(wx * PX * BALL_K, lift * PX * BALL_K * yF, 0);
-      return;
-    }
-    c.ball.visible = false;
     a.update(dt, this.rowFor(c, vx, vz));
   }
 
@@ -414,8 +402,8 @@ export class World {
       const near = Math.abs(this.mouse.x - x) < 11 * u && Math.abs(this.mouse.y - y) < 8 * u;
       const tier = !mid ? 'full' : !crowd ? 'bar' : (this.time - c.hitAt < 2.5 || near) ? 'full' : 'mini';
       const big = c.main ? 1.2 : 1, bw = Math.round((tier === 'mini' ? 10 : tier === 'bar' ? 15 : 21.33) * u * big), bh = Math.max(8, Math.round((tier === 'mini' ? 2.8 : 3.4) * u * big));
-      const xp = c.pending ? undefined : this.xp.get(c.key);
-      const nm = c.pending ? '???' : this.formOf(c).name, lv = c.pending ? '' : xp ? (xp.max ? 'MAX' : 'Lv' + xp.level) : 'Lv1';
+      const xp = this.xp.get(c.key);
+      const nm = this.formOf(c).name, lv = xp ? (xp.max ? 'MAX' : 'Lv' + xp.level) : 'Lv1';
       const tw = this.nameW(font, nm + (lv ? ' ' + lv : ''));
       boxes.push({ c, x: x - Math.round(bw / 2), y, w: bw, h: bh, tier, bh, tw, nm, lv });
     }
@@ -442,10 +430,10 @@ export class World {
       el.style.display = 'block';
       st.left = px + 'px'; st.top = b.y - u - ph + 'px'; st.width = pw + 'px'; st.height = ph + 'px';
       st.setProperty('--bw', b.w + 'px'); st.setProperty('--bh', b.h + 'px'); st.setProperty('--lh', lineH + 'px'); st.setProperty('--fp', fpx + 'px');
-      const el_ = c.pending ? 'normal' : entryOf(c.key).skills[1][c.stage].el, rem = c.fainted && c.downUntil > now ? Math.ceil(c.downUntil - now) : 0;
-      const cls = ['plate', b.tier, showName ? 'nm' : '', c.main ? 'main' : '', c.pending ? 'pend' : '', c.fainted ? 'f' : '', now < c.invuln ? 'inv' : '', this.time - c.hitAt < 0.22 ? 'hit' : '', c.healFlash > 0 ? 'heal' : ''].filter(Boolean).join(' ');
+      const el_ = entryOf(c.key).skills[1][c.stage].el, rem = c.fainted && c.downUntil > now ? Math.ceil(c.downUntil - now) : 0;
+      const cls = ['plate', b.tier, showName ? 'nm' : '', c.main ? 'main' : '', c.fainted ? 'f' : '', now < c.invuln ? 'inv' : '', this.time - c.hitAt < 0.22 ? 'hit' : '', c.healFlash > 0 ? 'heal' : ''].filter(Boolean).join(' ');
       set('cls', cls, () => { el.className = cls; });
-      set('el', el_, () => { st.setProperty('--ty', c.pending ? '#aab0cc' : ELEMENT_COLORS[el_]); (el.querySelector('.pl-cap img') as HTMLImageElement).src = typeIconURL(el_); });
+      set('el', el_, () => { st.setProperty('--ty', ELEMENT_COLORS[el_]); (el.querySelector('.pl-cap img') as HTMLImageElement).src = typeIconURL(el_); });
       set('nm', b.nm + '|' + b.lv, () => { (el.querySelector('.pl-n') as HTMLElement).textContent = b.nm; (el.querySelector('.pl-lv') as HTMLElement).textContent = b.lv; });
       c.plateW = Math.max(1, b.w - 4);
       const cd = c.fainted ? 'Zz' + (rem ? ' ' + rem : '') : '';
@@ -489,7 +477,7 @@ export class World {
     c.barTick.material = tm; c.actor.setRim(new THREE.Color(col), 0.45);
     this.vfx.burst(c.group.position.clone().setY(1.5), new THREE.Color(col), 30, 6, 0.9, 0.7, 0);
   }
-  private skillOf(c: Creature, tier: 1 | 2 | 3) { return c.pending ? { name: t('fl.bump'), el: 'normal' as const, vfx: 'projectile' as const } : entryOf(c.key).skills[tier][c.evo ? c.evo.to : c.stage]; }
+  private skillOf(c: Creature, tier: 1 | 2 | 3) { return entryOf(c.key).skills[tier][c.evo ? c.evo.to : c.stage]; }
   /** Con vừa gục: huỷ mọi đòn đang xếp hàng / đang bay của nó (HP boss mà server đã tính vẫn được áp, im lặng); hiện -XP và đếm ngược. */
   private onFaint(c: Creature, downMs: number, xpLoss: number, since = performance.now() / 1000) {
     const tag = 'c:' + c.id;
@@ -839,12 +827,12 @@ export class World {
     this.tAutoZoom = this.autoZoomFor(ordered.length); this.tEnvScale = this.envScaleFor(ordered.length); this.crowd = ordered.length > 20 ? 0.4 : ordered.length > 8 ? 0.7 : 1; this.vfx.maxScale = this.baseParticles * this.crowd;
     const perKey = new Map<string, number>(); for (const c of ordered) if (!c.main) perKey.set(c.key, (perKey.get(c.key) ?? 0) + 1);
     for (const c of ordered) {
-      const x = c.pending ? undefined : this.xp.get(c.key);
-      const lvTxt = c.pending ? 'Lv ?' : x ? (x.max ? 'MAX' : 'Lv ' + x.level) : 'Lv 1';
+      const x = this.xp.get(c.key);
+      const lvTxt = x ? (x.max ? 'MAX' : 'Lv ' + x.level) : 'Lv 1';
       const ratio = x ? (x.max || x.nextXp === null ? 1 : (x.xp - x.levelStartXp) / Math.max(1e-9, x.nextXp - x.levelStartXp)) : 0;
       const label = entryOf(c.key).label + (!c.main && (c.ord > 1 || (perKey.get(c.key) ?? 0) > 1) ? ' #' + c.ord : '');
       list.push({
-        id: c.id, pending: c.pending, color: c.pending ? '#c8cce4' : entryOf(c.key).color, name: c.pending ? t('card.pending') : this.formOf(c).name, role: label, level: lvTxt, xpRatio: Math.max(0, Math.min(1, ratio)),
+        id: c.id, color: entryOf(c.key).color, name: this.formOf(c).name, role: label, level: lvTxt, xpRatio: Math.max(0, Math.min(1, ratio)),
         xpText: x ? (x.max ? 'MAX' : `${Math.floor(x.xp)}/${x.nextXp}`) : '0', tokens: c.tokens, mana: c.mana, rest: c.resting, session: c.session,
         dex: this.formOf(c).dex, hpFrac: c.frac, hpText: `${c.frac > 0 ? Math.max(1, Math.round(c.frac * this.hpText(c))) : 0}/${this.hpText(c)}`, fainted: c.fainted,
       });
@@ -877,7 +865,7 @@ export class World {
   debugRows() {
     this.camera.updateMatrixWorld();
     return { elev: this.elev, cam: [...this.camera.matrixWorld.elements], boss: { row: this.boss.actor.lastRow, x: this.boss.group.position.x, z: BOSS_Z },
-      creatures: [...this.creatures.values()].map((c) => ({ id: c.id, scr: (() => { const v = c.group.position.clone().setY(1.4).project(this.camera); return [(v.x * 0.5 + 0.5) * window.innerWidth, (-v.y * 0.5 + 0.5) * window.innerHeight]; })(), lift: c.actor.lift, row: c.actor.lastRow, x: c.home.x, z: c.home.z, pending: c.pending, fainted: c.fainted, anim: c.actor.anim, shown: c.actor.mesh.visible })) };
+      creatures: [...this.creatures.values()].map((c) => ({ id: c.id, scr: (() => { const v = c.group.position.clone().setY(1.4).project(this.camera); return [(v.x * 0.5 + 0.5) * window.innerWidth, (-v.y * 0.5 + 0.5) * window.innerHeight]; })(), lift: c.actor.lift, row: c.actor.lastRow, x: c.home.x, z: c.home.z, fainted: c.fainted, anim: c.actor.anim, shown: c.actor.mesh.visible })) };
   }
   debug() { return { creatures: [...this.creatures.values()].map((c) => ({ id: c.id, key: c.key, slot: c.slot, stage: c.stage })), boss: this.bossState, PX, xpL: XP.levelCap }; }
 }
