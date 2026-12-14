@@ -434,3 +434,12 @@ body.clean #demoTools, body.clean #hint { display: none !important; }
 .pwin .plang:hover { border-image-source: var(--f-btnh); }
 .pwin .tool.plang { width: calc(var(--u) * 26px); padding: 0 var(--sp2); }
 .tools-compact .pwin .tool[data-langtoggle] .lg:not(.on), .tools-compact .pwin .tool[data-langtoggle] .lsep { display: inline; }
+
+/* thanh cuộn gọn cho các khung cuộn trong #picker (Firefox + Chromium) */
+#picker .plist, #picker .pdetail, #picker .lgrid { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
+#picker .plist::-webkit-scrollbar, #picker .pdetail::-webkit-scrollbar, #picker .lgrid::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+#picker .plist::-webkit-scrollbar-track, #picker .pdetail::-webkit-scrollbar-track, #picker .lgrid::-webkit-scrollbar-track { background: transparent; }
+#picker .plist::-webkit-scrollbar-thumb, #picker .pdetail::-webkit-scrollbar-thumb, #picker .lgrid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .25); border-radius: 3px; }
+#picker .plist::-webkit-scrollbar-thumb:hover, #picker .pdetail::-webkit-scrollbar-thumb:hover, #picker .lgrid::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .45); }
+#picker .plist::-webkit-scrollbar-corner, #picker .pdetail::-webkit-scrollbar-corner, #picker .lgrid::-webkit-scrollbar-corner { background: transparent; }
+#picker .plist::-webkit-scrollbar-button, #picker .pdetail::-webkit-scrollbar-button, #picker .lgrid::-webkit-scrollbar-button { display: none; }
