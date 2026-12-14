@@ -4,7 +4,7 @@ import { BOSS, COMBAT, DAMAGE, DRIP, DEFAULT_ASSIGN, LINES, dict, isLine, LINE_S
 import type { Activity, BossState, CreatureInfo, GameEvent, ToolCat, XpInfo } from './types';
 import { XP } from './config';
 import {
-  armorLimit, bossHitFraction, bossHpMax, clampXp, damageBonus, isElite, levelFromXp, median, messageDamage, agentKey, stageForLevel,
+  armorLimit, bossHitFraction, bossHpMax, clampXp, damageBonus, isElite, levelFromXp, median, messageDamage, agentKey, stageOf,
   weightedTokens, xpForLevel,
 } from './rules';
 import { Combat, type CombatCreature, type CombatHost } from './combat';
@@ -80,7 +80,7 @@ export class Game {
   /** now = mốc bắt đầu (null: chưa bấm "Bắt đầu", chưa gì được tính). */
   constructor(saved: SavedGame | null, now: number | null, rng: () => number = Math.random) {
     const host: CombatHost = {
-      hitFraction: (key) => bossHitFraction(entryOf(key).forms[stageForLevel(this.levelOf(key))].dex),
+      hitFraction: (key) => bossHitFraction(entryOf(key).forms[stageOf(key, this.levelOf(key))].dex),
       bossElite: () => !!this.boss?.elite,
       hitBoss: (amount, c, kind) => { const o: GameEvent[] = []; this.dealToBoss(amount, c.id, c.key, c.session, kind, 0, 0, false, true, o); return o; },
       now: () => this.clock(),
@@ -165,7 +165,7 @@ export class Game {
   // ---------- XP ----------
   xpInfo(key: string): XpInfo {
     const xp = this.xp[key] ?? 0, level = levelFromXp(xp), max = level >= XP.levelCap;
-    return { key, xp, level, stage: stageForLevel(level), max, levelStartXp: xpForLevel(level), nextXp: max ? null : xpForLevel(level + 1) };
+    return { key, xp, level, stage: stageOf(key, level), max, levelStartXp: xpForLevel(level), nextXp: max ? null : xpForLevel(level + 1) };
   }
   levelOf = (key: string) => levelFromXp(this.xp[key] ?? 0);
 
@@ -195,7 +195,7 @@ export class Game {
   }
   private typeOnField(type: string, exceptK?: string) { for (const [k, l] of this.live) if (k !== exceptK && l.type === type) return true; return false; }
   /** Chọn dòng cho agent: trước hết các dòng đã nuôi (xp>0) theo trọng số level, nếu không thì ngẫu nhiên; luôn tránh dòng đang có trên sân (`avoid`).
-   *  avoidAssigned: tránh luôn dòng đang gán cho loại khác (luật cũ). Chỉ khi 13 dòng đều đang dùng mới cho phép trùng (chọn dòng ít người dùng nhất).
+   *  avoidAssigned: tránh luôn dòng đang gán cho loại khác (luật cũ). Chỉ khi mọi dòng của bể đều đang dùng mới cho phép trùng (chọn dòng ít người dùng nhất).
    *  u: số trong [0,1) thay cho rng (để kết quả không phụ thuộc thứ tự gọi: chiếu lại / bỏ qua / khởi động lại giống nhau). */
   pickLine(agent: string, avoid: Set<string> = this.usedLines(), avoidAssigned = true, u?: number): string {
     const rnd = () => (u !== undefined ? u : this.rng());
@@ -210,7 +210,7 @@ export class Game {
     const taken = new Set(avoid); if (avoidAssigned) for (const l of Object.values(this.assign)) taken.add(l);
     let pool = all.filter((l) => !taken.has(l));
     if (!pool.length) pool = all.filter((l) => !avoid.has(l));
-    if (!pool.length) { // cả 13 dòng đều đang dùng: cho phép trùng, ưu tiên dòng ít người dùng nhất
+    if (!pool.length) { // cả bể đều đang dùng: cho phép trùng, ưu tiên dòng ít người dùng nhất
       const cnt = new Map<string, number>(); for (const l of this.live.values()) cnt.set(l.line, (cnt.get(l.line) ?? 0) + 1); cnt.set(this.assign[MAIN_AGENT], (cnt.get(this.assign[MAIN_AGENT]) ?? 0) + 1);
       const m = Math.min(...all.map((l) => cnt.get(l) ?? 0)); pool = all.filter((l) => (cnt.get(l) ?? 0) === m);
     }

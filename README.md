@@ -46,7 +46,7 @@ The game is available in English and Vietnamese. It starts in Vietnamese if your
 2. **Every agent gets a random Pokémon automatically, from the start.** There is no picker, no waiting and no limit on how many subagents this applies to:
    - The main agent gets a random Pokémon too (the same way as every subagent type, so there is no fixed starter). The first time the game sees an agent type (live, or while catching up on past work), it gives that type a random Pokémon line, preferring lines nobody uses yet. The result is remembered, so the same type keeps the same Pokémon afterwards. The pick is a fixed hash of the agent type and your start time, so replaying missed work gives exactly the same result as watching it live. Saves that already have a Pokémon for the main agent, and anything you chose yourself, are kept.
    - XP is credited immediately to the (agent, Pokémon) pair, also during the replay of missed work. Progress from older saves that was held while waiting for a pick is moved into the assigned Pokémon, nothing is lost.
-   - **No duplicate Pokémon for same-type subagents:** when several subagents of the same type are on the field at once (from one session or several), each one is a different Pokémon. The first uses the type's remembered Pokémon; each further one automatically gets another line that nobody on the field uses (the main agent included), without changing the remembered choice. Only when all 13 lines are in use can a line repeat. A subagent keeps its Pokémon until it leaves, also after a restart or in the replay.
+   - **No duplicate Pokémon for same-type subagents:** when several subagents of the same type are on the field at once (from one session or several), each one is a different Pokémon. The first uses the type's remembered Pokémon; each further one automatically gets another line that nobody on the field uses (the main agent included), without changing the remembered choice. Only when every line of the pool is in use can a line repeat. A subagent keeps its Pokémon until it leaves, also after a restart or in the replay.
    - **To choose yourself:** the **Pokémon** button at the top (it also lists agents found on this machine). Your choice is saved and never re-randomised, even if the main agent or another type already has that Pokémon.
 
 ### While the game is closed
@@ -110,6 +110,10 @@ D_prompt = sum of D_msg of the whole team in that prompt
 - **Charge:** when a subagent finishes, it deals an extra 30% of the total damage it dealt in the task (plus its unfired basic hits).
 - Overkill damage carries over to the next boss (at most 3 bosses in one hit, the rest is dropped).
 
+### The Pokémon pool
+
+The pool has every evolution family of Generation 1-4 (national dex 1-493) except legendary and mythical Pokémon, which only appear as bosses: 13 hand-written lines (the starters and Gastly) plus the rest, generated from PokeAPI data into `src/shared/pool.generated.ts`. A line has 1 to 3 forms, including baby Pokémon (Pichu, Togepi...) and Pokémon that do not evolve. For branching families the main line follows the branch with the lowest dex number (Eevee to Vaporeon, Poliwag to Poliwrath), and every other branch is a line of its own (Jolteon, Politoed...), so no Pokémon appears twice. Skills come from the real level-up moves of each form (Platinum learnsets), mapped to an element and an effect; Pokémon without damaging level-up moves (Ditto, Wobbuffet, Unown...) use Tackle, Body Slam and Hyper Beam.
+
 ### XP and evolution
 
 | Event | XP |
@@ -118,7 +122,7 @@ D_prompt = sum of D_msg of the whole team in that prompt
 | You call a subagent | That type +5 |
 
 - XP needed for level L is `L³ / 40`, rounded up. Maximum level is **80**.
-- Evolution at **Lv16** and **Lv36**.
+- Evolution depends on the line: three-stage lines evolve at **Lv16** and **Lv36**, two-stage lines evolve once at **Lv26** (`XP.evolveLevelTwoForms` in `src/shared/config.ts`), single-stage lines never evolve.
 - Each agent-and-Pokémon pair has its own XP: switching Pokémon starts at Lv1, and switching back restores the old XP.
 
 ### Boss
@@ -178,7 +182,8 @@ If Claude Code runs in WSL while the game runs on Windows, create `arena.config.
 npm ci               # exact versions from package-lock.json (or npm install)
 npm test             # tests
 npm run typecheck    # type check
-npm run assets       # download the Pokémon images
+npm run assets       # download the Pokémon images (every Pokémon in the pool, from the pinned SpriteCollab commit)
+npm run pool         # regenerate src/shared/pool.generated.ts from PokeAPI data (only needed to change the pool rules)
 npm run dev          # run the web build; prints a URL with a one-time code, open exactly that URL
 npm run credits      # rebuild CREDITS.md from the existing credits.txt (no image download)
 ```

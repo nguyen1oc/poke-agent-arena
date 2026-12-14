@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'public', 'sprites');
 const FORCE = process.argv.includes('--force'); // tải lại cả những dex đã có
-import { RAW, writeCredits } from './spritecollab.mjs';
+import { ANIMS, RAW, resolveAnim, writeCredits } from './spritecollab.mjs';
 const BASE = RAW + 'sprite/'; // commit đã ghim, không theo master
-const DEX = [152,153,154,155,156,157,158,159,160,252,253,254,255,256,257,1,2,3,4,5,6,7,8,9,92,93,94,258,259,260,387,388,389,390,391,392,393,394,395];
-const ANIMS = ['Idle', 'Walk', 'Attack', 'Charge', 'Shoot', 'Hurt', 'Sleep'];
+// Mọi dạng của bể Pokémon (scripts/pool-dex.json do build-pool.mjs sinh). Chạy song song CONCURRENCY dex một lúc.
+const DEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'pool-dex.json'), 'utf8')).dex;
+const CONCURRENCY = 8;
 // Boss huyền thoại/thần thoại (chu kỳ 20 trong config): chỉ cần 5 anim.
 const BOSS_DEX = [144,145,146,151,150,243,244,245,250,249,382,383,385,386,384,483,484,491,487,493];
 const BOSS_ANIMS = ['Idle', 'Attack', 'Charge', 'Shoot', 'Hurt'];
@@ -48,21 +49,20 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-for (const dex of [...DEX, ...BOSS_DEX]) {
+async function fetchDex(dex) {
   const animList = BOSS_DEX.includes(dex) ? BOSS_ANIMS : ANIMS;
   const id = String(dex).padStart(4, '0');
   const dir = path.join(OUT, id);
   fs.mkdirSync(dir, { recursive: true });
-  if (!FORCE && fs.existsSync(path.join(dir, 'anim.json')) && fs.existsSync(path.join(dir, 'credits.txt'))) continue; // đã có: bỏ qua
+  if (!FORCE && fs.existsSync(path.join(dir, 'anim.json')) && fs.existsSync(path.join(dir, 'credits.txt'))) return; // đã có: bỏ qua
   const xml = (await get(BASE + id + '/AnimData.xml')).toString('utf8');
   const all = parseAnimData(xml);
   const shadow = int(/<ShadowSize>(\d+)<\/ShadowSize>/.exec(xml)?.[1] ?? '1');
   const result = { shadow, anims: {} };
   for (const name of animList) {
-    let src = name, hops = 0;
-    while (all[src]?.copyOf && hops++ < 5) src = all[src].copyOf;
-    const a = all[src];
-    if (!a || a.copyOf) throw new Error(`missing anim ${name} for ${id}`);
+    const src = resolveAnim(all, name); // thiếu anim (vd Shoot) thì dùng anim thay thế, ghi dưới tên cần
+    const a = src && all[src];
+    if (!a) throw new Error(`missing anim ${name} for ${id}`);
     const file = `${src}-Anim.png`;
     const dest = path.join(dir, file);
     if (!fs.existsSync(dest)) fs.writeFileSync(dest, await get(BASE + id + '/' + file));
@@ -75,5 +75,8 @@ for (const dex of [...DEX, ...BOSS_DEX]) {
   fs.writeFileSync(path.join(dir, 'credits.txt'), cr);
   console.log('ok', id, Object.keys(result.anims).length, 'anims');
 }
+
+const queue = [...new Set([...DEX, ...BOSS_DEX])];
+await Promise.all(Array.from({ length: CONCURRENCY }, async () => { for (let d = queue.shift(); d !== undefined; d = queue.shift()) await fetchDex(d); }));
 await writeCredits();
 console.log('done');

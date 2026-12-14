@@ -46,7 +46,7 @@ Game có hai ngôn ngữ: tiếng Việt và tiếng Anh. Mặc định là ti�
 2. **Mọi agent tự được gán một Pokémon ngẫu nhiên ngay từ đầu.** Không có hộp chọn, không phải chờ và không giới hạn số subagent:
    - Agent chính cũng nhận Pokémon ngẫu nhiên như mọi loại subagent (không còn con khởi đầu cố định). Lần đầu game thấy một loại agent (đang chạy hoặc lúc bắt kịp việc cũ), nó gán cho loại đó một dòng Pokémon ngẫu nhiên, ưu tiên dòng chưa ai dùng. Kết quả được nhớ nên loại đó giữ nguyên Pokémon về sau. Lựa chọn là một phép băm cố định của loại agent và thời điểm bắt đầu của bạn, nên chiếu lại việc đã bỏ lỡ cho đúng cùng kết quả như xem trực tiếp. Bản lưu đã có Pokémon cho agent chính, và mọi thứ bạn tự chọn, đều được giữ nguyên.
    - XP được cộng ngay vào cặp (agent, Pokémon), cả khi chiếu lại phần việc lúc vắng mặt. XP đang giữ chờ chọn từ bản lưu cũ được chuyển vào Pokémon vừa gán, không mất.
-   - **Không trùng Pokémon giữa subagent cùng loại:** khi nhiều subagent cùng loại có mặt trên sân cùng lúc (một hay nhiều phiên), mỗi con là một Pokémon khác nhau. Con đầu dùng Pokémon đã nhớ của loại; mỗi con sau tự nhận một dòng khác mà không ai trên sân đang dùng (kể cả agent chính), không đổi lựa chọn đã nhớ. Chỉ khi cả 13 dòng đều đang dùng mới được trùng. Subagent giữ nguyên Pokémon cho tới khi rời sân, kể cả sau khi khởi động lại hay trong lúc chiếu lại.
+   - **Không trùng Pokémon giữa subagent cùng loại:** khi nhiều subagent cùng loại có mặt trên sân cùng lúc (một hay nhiều phiên), mỗi con là một Pokémon khác nhau. Con đầu dùng Pokémon đã nhớ của loại; mỗi con sau tự nhận một dòng khác mà không ai trên sân đang dùng (kể cả agent chính), không đổi lựa chọn đã nhớ. Chỉ khi mọi dòng của bể đều đang dùng mới được trùng. Subagent giữ nguyên Pokémon cho tới khi rời sân, kể cả sau khi khởi động lại hay trong lúc chiếu lại.
    - **Muốn tự chọn:** nút **Pokémon** ở góc trên (gồm cả các agent đã quét thấy trên máy). Lựa chọn của bạn được lưu và không bao giờ bị ngẫu nhiên lại, kể cả khi agent chính hoặc loại khác đã có Pokémon đó.
 
 ### Khi game đang đóng
@@ -110,6 +110,10 @@ D_prompt = tổng D_msg của cả đội trong prompt đó
 - **Charge:** subagent làm xong thì đánh thêm 30% tổng sát thương nó đã gây trong task (cộng với phần đòn thường chưa tung).
 - Phần sát thương dư khi hạ boss chuyển sang boss kế (tối đa hạ 3 boss một đòn, dư nữa bỏ).
 
+### Bể Pokémon
+
+Bể gồm mọi họ tiến hóa Thế hệ 1-4 (dex quốc gia 1-493), trừ Pokémon huyền thoại và thần thoại (chỉ xuất hiện làm boss): 13 dòng viết tay (các con khởi đầu và Gastly) cùng phần còn lại do script sinh từ dữ liệu PokeAPI vào `src/shared/pool.generated.ts`. Mỗi dòng có 1 đến 3 dạng, gồm cả Pokémon baby (Pichu, Togepi...) và Pokémon không tiến hóa. Họ rẽ nhánh thì dòng chính đi theo nhánh có số dex nhỏ nhất (Eevee thành Vaporeon, Poliwag thành Poliwrath), mỗi nhánh còn lại là một dòng riêng (Jolteon, Politoed...), nên không Pokémon nào xuất hiện hai lần. Kỹ năng lấy từ các đòn level-up thật của từng dạng (learnset Platinum), ánh xạ sang hệ và hiệu ứng; Pokémon không có đòn level-up gây sát thương (Ditto, Wobbuffet, Unown...) dùng Tackle, Body Slam và Hyper Beam.
+
 ### XP và tiến hóa
 
 | Sự kiện | XP |
@@ -118,7 +122,7 @@ D_prompt = tổng D_msg của cả đội trong prompt đó
 | Gọi một subagent | Loại đó +5 |
 
 - XP cần cho level L là `L³ / 40`, làm tròn lên. Tối đa **Lv80**.
-- Tiến hóa ở **Lv16** và **Lv36**.
+- Tiến hóa tùy dòng: dòng 3 dạng tiến hóa ở **Lv16** và **Lv36**, dòng 2 dạng tiến hóa một lần ở **Lv26** (`XP.evolveLevelTwoForms` trong `src/shared/config.ts`), dòng 1 dạng không tiến hóa.
 - Mỗi cặp agent và Pokémon có XP riêng: đổi con thì bắt đầu từ Lv1, đổi lại thì vẫn còn XP cũ.
 
 ### Boss
@@ -178,7 +182,8 @@ Nếu Claude Code chạy trong WSL còn game chạy trên Windows, tạo `arena.
 npm ci               # đúng phiên bản trong package-lock.json (hoặc npm install)
 npm test             # kiểm thử
 npm run typecheck    # kiểm tra kiểu
-npm run assets       # tải hình Pokémon
+npm run assets       # tải hình Pokémon (mọi Pokémon trong bể, từ commit SpriteCollab đã ghim)
+npm run pool         # sinh lại src/shared/pool.generated.ts từ dữ liệu PokeAPI (chỉ cần khi đổi luật của bể)
 npm run dev          # chạy bản web; in ra một URL kèm mã dùng một lần, hãy mở đúng URL đó
 npm run credits      # dựng lại CREDITS.md từ credits.txt có sẵn (không tải lại hình)
 ```

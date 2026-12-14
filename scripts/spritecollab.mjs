@@ -10,6 +10,19 @@ export const SPRITECOLLAB_SHA = '939768a8b2b7576c22434c8fdccc88749e1e5b5e';
 if (!/^[0-9a-f]{40}$/.test(SPRITECOLLAB_SHA)) throw new Error('SHA không hợp lệ');
 export const RAW = `https://raw.githubusercontent.com/PMDCollab/SpriteCollab/${SPRITECOLLAB_SHA}/`;
 const BLOB = `https://github.com/PMDCollab/SpriteCollab/blob/${SPRITECOLLAB_SHA}/`;
+/** Các anim bắt buộc của sprite agent (fetch-sprites.mjs tải, build-pool.mjs kiểm tra tồn tại). */
+export const ANIMS = ['Idle', 'Walk', 'Attack', 'Charge', 'Shoot', 'Hurt', 'Sleep'];
+/** Anim thiếu ở một số Pokémon (ví dụ Pichu, Clefairy không có Shoot): dùng anim thay thế đầu tiên có sẵn. Chỉ liệt kê những cặp đã kiểm tra. */
+export const ANIM_FALLBACK = { Shoot: ['Attack', 'Strike', 'Charge'], Charge: ['Attack'], Attack: ['Strike', 'Swing'] };
+/** Tên anim thật (sau CopyOf, hoặc anim thay thế) cho `name` trong bảng anim đã parse `all` ({tên: {copyOf?, fw?}}); null nếu không có. */
+export function resolveAnim(all, name) {
+  for (const cand of [name, ...(ANIM_FALLBACK[name] ?? [])]) {
+    let src = cand, hops = 0;
+    while (all[src]?.copyOf && hops++ < 5) src = all[src].copyOf;
+    if (all[src] && !all[src].copyOf) return src;
+  }
+  return null;
+}
 const MAX_NAMES_BYTES = 1024 * 1024;
 
 /** Tên tác giả -> văn bản Markdown an toàn: bỏ ký tự điều khiển, cắt độ dài, thoát ký tự đặc biệt (không để tên tạo liên kết/HTML). */

@@ -1,6 +1,6 @@
 // Chế độ demo: dùng đúng lõi Game của server nhưng state nằm trong RAM của trình duyệt.
 // Không đọc/ghi file, không đụng XP đã lưu.
-import { XP } from '../shared/config';
+import { XP, entryOf, evolveLevelsFor } from '../shared/config';
 import { creatureId, Game } from '../shared/game';
 import { ReplayEngine, type ReplayItem } from '../shared/replay';
 import type { Activity, GameEvent, ToolCat } from '../shared/types';
@@ -21,7 +21,7 @@ export class Demo {
     // XP mồi (chỉ trong RAM): main gần Lv16 để thấy tiến hóa ngay ở prompt đầu tiên
     // chỉ vài loại có Pokémon sẵn; các loại còn lại hiện hộp chọn khi triệu hồi (xem SummonPicker)
     for (const t of ['coder', 'code-reviewer']) this.game.ensureAgent(t);
-    this.game.xp['main+charmander'] = 102.4; this.game.xp['coder+chimchar'] = 60;
+    this.game.xp[this.game.mainKey()] = 102.4; this.game.xp['coder+' + this.game.assign.coder] = 60;
   }
   snapshot(): GameEvent { return this.game.snapshot(); }
 
@@ -49,7 +49,7 @@ export class Demo {
     const order = [this.game.mainKey(), ...Object.entries(this.game.assign).filter(([a]) => a !== 'main').map(([a, l]) => a + '+' + l)];
     for (const k of order) {
       const lv = this.game.levelOf(k);
-      const target = lv < XP.evolveLevels[0] ? XP.evolveLevels[0] : lv < XP.evolveLevels[1] ? XP.evolveLevels[1] : null;
+      const target = evolveLevelsFor(entryOf(k).forms.length).find((l) => lv < l) ?? null; // dòng 1 dạng hoặc đã dạng cuối: bỏ qua
       if (target === null) continue;
       const need = Math.ceil(target ** 3 / XP.cubeDivisor);
       this.game.xp[k] = need - (k.startsWith('main+') ? 0.5 : 0.1);

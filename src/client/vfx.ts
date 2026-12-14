@@ -271,5 +271,6 @@ const STYLE: Record<Element, { c2: string; fx: FxKind }> = {
   ice: { c2: '#e8ffff', fx: 'shards' }, electric: { c2: '#ffffff', fx: 'bolts' }, psychic: { c2: '#ffc0f0', fx: 'psy' },
   dragon: { c2: '#c0a8ff', fx: 'sparks' }, fighting: { c2: '#ffc080', fx: 'sparks' }, steel: { c2: '#ffffff', fx: 'sparks' },
   flying: { c2: '#ffffff', fx: 'sparks' }, poison: { c2: '#e8a0ff', fx: 'wisps' }, normal: { c2: '#ffffff', fx: 'sparks' },
+  bug: { c2: '#e0f088', fx: 'leaves' },
 };
 void ELEMENT_COLORS;

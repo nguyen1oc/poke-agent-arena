@@ -1,5 +1,5 @@
 // Luật thuần (không I/O): level, sát thương, boss. Có unit test.
-import { BASE_STATS, BOSS, COMBAT, DAMAGE, XP, entryOf } from './config';
+import { BASE_STATS, BOSS, COMBAT, DAMAGE, XP, entryOf, evolveLevelsFor } from './config';
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 
@@ -21,9 +21,14 @@ export function levelFromXp(xp: number): number {
   }
   return lo;
 }
-export function stageForLevel(level: number): number {
-  return level >= XP.evolveLevels[1] ? 2 : level >= XP.evolveLevels[0] ? 1 : 0;
+/** Chỉ số dạng ở level này. nForms = số dạng của dòng (1-3, mặc định 3): 3 dạng Lv16/36, 2 dạng Lv26, 1 dạng luôn 0. */
+export function stageForLevel(level: number, nForms = 3): number {
+  return evolveLevelsFor(nForms).filter((l) => level >= l).length;
 }
+/** Số dạng của dòng thuộc cặp `key`. */
+export const formCountOf = (key: string): number => entryOf(key).forms.length;
+/** Chỉ số dạng của cặp `key` ở level đã cho. */
+export const stageOf = (key: string, level: number): number => stageForLevel(level, formCountOf(key));
 export const damageBonus = (level: number) => Math.min(DAMAGE.bonusCap, DAMAGE.bonusPerLevel * level);
 
 /** Chuẩn hóa tên agent type (từ meta.json) thành id an toàn; lạ/xấu thì 'other'. 'main' dành riêng cho agent chính. */
@@ -63,7 +68,7 @@ export function bulkOfDex(dex: number): number { const [h, d, s] = baseStatsOf(d
 /** Tỉ lệ maxHP mất khi boss đánh thường: 20% * 60 / bulk. */
 export const bossHitFraction = (dex: number) => (COMBAT.bossHitPct * COMBAT.bulkRef) / bulkOfDex(dex);
 export function maxHpForCreature(key: string, level: number): number {
-  const dex = entryOf(key).forms[stageForLevel(level)].dex; return maxHpOf(baseStatsOf(dex)[0], level);
+  const dex = entryOf(key).forms[stageOf(key, level)].dex; return maxHpOf(baseStatsOf(dex)[0], level);
 }
 /** Số ngẫu nhiên có seed (mulberry32). */
 export function seededRng(seed: number): () => number {

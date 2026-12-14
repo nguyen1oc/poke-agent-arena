@@ -78,7 +78,7 @@ const vi = {
   'agent.ml-evaluator': 'Đánh giá ML', 'agent.quick-writer': 'Người viết', 'agent.web-fetch': 'Web fetch', 'agent.general-purpose': 'Đa dụng',
   // hệ
   'el.fire': 'LỬA', 'el.water': 'NƯỚC', 'el.grass': 'CỎ', 'el.ghost': 'MA', 'el.dark': 'TỐI', 'el.ground': 'ĐẤT', 'el.rock': 'ĐÁ', 'el.ice': 'BĂNG', 'el.electric': 'ĐIỆN', 'el.psychic': 'SIÊU',
-  'el.dragon': 'RỒNG', 'el.fighting': 'VÕ', 'el.steel': 'THÉP', 'el.flying': 'BAY', 'el.poison': 'ĐỘC', 'el.normal': 'THƯỜNG',
+  'el.dragon': 'RỒNG', 'el.fighting': 'VÕ', 'el.steel': 'THÉP', 'el.flying': 'BAY', 'el.poison': 'ĐỘC', 'el.normal': 'THƯỜNG', 'el.bug': 'SÂU BỌ',
   // thẻ đội hình
   'card.down': 'GỤC',
   // thông báo lớn, chữ nổi, nhật ký
@@ -167,7 +167,7 @@ const en: Record<Key, string> = {
   'agent.main': 'Main agent', 'agent.coder': 'Coder', 'agent.researcher': 'Researcher', 'agent.code-reviewer': 'Reviewer', 'agent.data-auditor': 'Data auditor',
   'agent.ml-evaluator': 'ML evaluator', 'agent.quick-writer': 'Writer', 'agent.web-fetch': 'Web fetch', 'agent.general-purpose': 'General purpose',
   'el.fire': 'FIRE', 'el.water': 'WATER', 'el.grass': 'GRASS', 'el.ghost': 'GHOST', 'el.dark': 'DARK', 'el.ground': 'GROUND', 'el.rock': 'ROCK', 'el.ice': 'ICE', 'el.electric': 'ELECTRIC', 'el.psychic': 'PSYCHIC',
-  'el.dragon': 'DRAGON', 'el.fighting': 'FIGHT', 'el.steel': 'STEEL', 'el.flying': 'FLYING', 'el.poison': 'POISON', 'el.normal': 'NORMAL',
+  'el.dragon': 'DRAGON', 'el.fighting': 'FIGHT', 'el.steel': 'STEEL', 'el.flying': 'FLYING', 'el.poison': 'POISON', 'el.normal': 'NORMAL', 'el.bug': 'BUG',
   'card.down': 'DOWN',
   'bn.evolve': 'EVOLVED!', 'bn.bossDown': 'BOSS DEFEATED!', 'bn.bossDownSub': 'Boss #{n} is down', 'bn.armor': 'ARMOR CRACKED!', 'bn.armorSub': 'Damage x2',
   'bn.wipe': 'TEAM WIPE!', 'bn.wipeSub': 'Boss heals 15% HP · the team gets up in {s} seconds', 'bn.aoe': 'AREA ATTACK!', 'bn.aoeSub': 'The elite boss hits the whole team (60% each)',

@@ -18,12 +18,146 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0007: CHUNSOFT
 - Dex 0008: CHUNSOFT
 - Dex 0009: CHUNSOFT
+- Dex 0010: CHUNSOFT
+- Dex 0011: CHUNSOFT
+- Dex 0012: CHUNSOFT
+- Dex 0013: CHUNSOFT
+- Dex 0014: CHUNSOFT
+- Dex 0015: CHUNSOFT
+- Dex 0016: CHUNSOFT, JFain
+- Dex 0017: CHUNSOFT
+- Dex 0018: CHUNSOFT
+- Dex 0019: CHUNSOFT
+- Dex 0020: CHUNSOFT
+- Dex 0021: CHUNSOFT
+- Dex 0022: CHUNSOFT
+- Dex 0023: CHUNSOFT, Emmuffin
+- Dex 0024: CHUNSOFT
+- Dex 0025: CHUNSOFT
+- Dex 0026: CHUNSOFT, Grimlin, Top\_Kec
+- Dex 0027: CHUNSOFT, Emboarger, 3P1C
+- Dex 0028: CHUNSOFT, Emmuffin, XModxGodX
+- Dex 0029: CHUNSOFT
+- Dex 0030: CHUNSOFT
+- Dex 0031: CHUNSOFT
+- Dex 0032: CHUNSOFT
+- Dex 0033: CHUNSOFT
+- Dex 0034: CHUNSOFT
+- Dex 0035: CHUNSOFT
+- Dex 0036: CHUNSOFT
+- Dex 0037: CHUNSOFT
+- Dex 0038: CHUNSOFT, baronessfaron
+- Dex 0039: CHUNSOFT, JFain
+- Dex 0040: CHUNSOFT
+- Dex 0041: CHUNSOFT
+- Dex 0042: CHUNSOFT
+- Dex 0043: CHUNSOFT
+- Dex 0044: CHUNSOFT
+- Dex 0045: CHUNSOFT
+- Dex 0046: CHUNSOFT
+- Dex 0047: CHUNSOFT
+- Dex 0048: CHUNSOFT, anomalocaris
+- Dex 0049: CHUNSOFT
+- Dex 0050: CHUNSOFT, Audino
+- Dex 0051: CHUNSOFT, Audino
+- Dex 0052: CHUNSOFT
+- Dex 0053: CHUNSOFT
+- Dex 0054: CHUNSOFT
+- Dex 0055: CHUNSOFT
+- Dex 0056: CHUNSOFT
+- Dex 0057: CHUNSOFT
+- Dex 0058: CHUNSOFT, Emmuffin, JustAGunk
+- Dex 0059: CHUNSOFT
+- Dex 0060: CHUNSOFT
+- Dex 0061: CHUNSOFT
+- Dex 0062: CHUNSOFT
+- Dex 0063: CHUNSOFT, Emmuffin
+- Dex 0064: CHUNSOFT
+- Dex 0065: CHUNSOFT
+- Dex 0066: CHUNSOFT, Emboarger
+- Dex 0067: CHUNSOFT
+- Dex 0068: CHUNSOFT
+- Dex 0069: CHUNSOFT
+- Dex 0070: CHUNSOFT
+- Dex 0071: CHUNSOFT
+- Dex 0072: CHUNSOFT
+- Dex 0073: CHUNSOFT
+- Dex 0074: CHUNSOFT
+- Dex 0075: CHUNSOFT, Emmuffin
+- Dex 0076: CHUNSOFT, Emmuffin
+- Dex 0077: CHUNSOFT, JFain
+- Dex 0078: CHUNSOFT
+- Dex 0079: CHUNSOFT
+- Dex 0080: CHUNSOFT
+- Dex 0081: CHUNSOFT
+- Dex 0082: CHUNSOFT
+- Dex 0083: CHUNSOFT
+- Dex 0084: CHUNSOFT
+- Dex 0085: CHUNSOFT
+- Dex 0086: CHUNSOFT
+- Dex 0087: CHUNSOFT
+- Dex 0088: CHUNSOFT
+- Dex 0089: CHUNSOFT
+- Dex 0090: CHUNSOFT
+- Dex 0091: CHUNSOFT
 - Dex 0092: CHUNSOFT
 - Dex 0093: CHUNSOFT
 - Dex 0094: CHUNSOFT, Emboarger
+- Dex 0095: CHUNSOFT
+- Dex 0096: CHUNSOFT
+- Dex 0097: CHUNSOFT
+- Dex 0098: CHUNSOFT
+- Dex 0099: CHUNSOFT
+- Dex 0100: CHUNSOFT, Emboarger
+- Dex 0101: CHUNSOFT
+- Dex 0102: CHUNSOFT
+- Dex 0103: CHUNSOFT
+- Dex 0104: CHUNSOFT, Emmuffin, Sceptile, Some\_Shinx
+- Dex 0105: CHUNSOFT
+- Dex 0106: CHUNSOFT
+- Dex 0107: CHUNSOFT
+- Dex 0108: CHUNSOFT
+- Dex 0109: CHUNSOFT
+- Dex 0110: CHUNSOFT
+- Dex 0111: CHUNSOFT
+- Dex 0112: CHUNSOFT
+- Dex 0113: CHUNSOFT
+- Dex 0114: CHUNSOFT
+- Dex 0115: CHUNSOFT
+- Dex 0116: CHUNSOFT
+- Dex 0117: CHUNSOFT
+- Dex 0118: CHUNSOFT
+- Dex 0119: CHUNSOFT
+- Dex 0120: CHUNSOFT
+- Dex 0121: CHUNSOFT
+- Dex 0122: CHUNSOFT
+- Dex 0123: CHUNSOFT
+- Dex 0124: CHUNSOFT
+- Dex 0125: CHUNSOFT
+- Dex 0126: CHUNSOFT
+- Dex 0127: CHUNSOFT
+- Dex 0128: CHUNSOFT
+- Dex 0129: CHUNSOFT
+- Dex 0130: CHUNSOFT
+- Dex 0131: CHUNSOFT
+- Dex 0132: CHUNSOFT, Caitemis
+- Dex 0133: CHUNSOFT
+- Dex 0134: CHUNSOFT
+- Dex 0135: CHUNSOFT, dmDash
+- Dex 0136: CHUNSOFT, Ginnie, JFain
+- Dex 0137: CHUNSOFT
+- Dex 0138: CHUNSOFT
+- Dex 0139: CHUNSOFT
+- Dex 0140: CHUNSOFT, anomalocaris
+- Dex 0141: CHUNSOFT
+- Dex 0142: CHUNSOFT
+- Dex 0143: CHUNSOFT
 - Dex 0144: CHUNSOFT
 - Dex 0145: CHUNSOFT
 - Dex 0146: CHUNSOFT
+- Dex 0147: CHUNSOFT, JFain
+- Dex 0148: CHUNSOFT
+- Dex 0149: CHUNSOFT, SethY, Deeshura
 - Dex 0150: CHUNSOFT, JFain
 - Dex 0151: CHUNSOFT, JFain
 - Dex 0152: CHUNSOFT
@@ -35,6 +169,88 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0158: CHUNSOFT
 - Dex 0159: CHUNSOFT
 - Dex 0160: CHUNSOFT
+- Dex 0161: CHUNSOFT, Emmuffin, Neat\_Neato
+- Dex 0162: CHUNSOFT, Neat\_Neato
+- Dex 0163: CHUNSOFT
+- Dex 0164: CHUNSOFT, Emmuffin
+- Dex 0165: CHUNSOFT, JFain
+- Dex 0166: CHUNSOFT
+- Dex 0167: CHUNSOFT
+- Dex 0168: CHUNSOFT
+- Dex 0169: CHUNSOFT
+- Dex 0170: CHUNSOFT
+- Dex 0171: CHUNSOFT, JFain
+- Dex 0172: CHUNSOFT, Spikey-Valentine
+- Dex 0173: CHUNSOFT
+- Dex 0174: CHUNSOFT
+- Dex 0175: CHUNSOFT
+- Dex 0176: CHUNSOFT, Emmuffin, XModxGodX
+- Dex 0177: CHUNSOFT, Hanbei
+- Dex 0178: CHUNSOFT
+- Dex 0179: CHUNSOFT, Emmuffin
+- Dex 0180: CHUNSOFT, Emmuffin
+- Dex 0181: CHUNSOFT
+- Dex 0182: CHUNSOFT
+- Dex 0183: CHUNSOFT, JFain
+- Dex 0184: CHUNSOFT
+- Dex 0185: CHUNSOFT
+- Dex 0186: CHUNSOFT
+- Dex 0187: CHUNSOFT
+- Dex 0188: CHUNSOFT
+- Dex 0189: CHUNSOFT
+- Dex 0190: CHUNSOFT, JFain
+- Dex 0191: CHUNSOFT, Emboarger
+- Dex 0192: CHUNSOFT
+- Dex 0193: CHUNSOFT
+- Dex 0194: CHUNSOFT, Caitemis, Anon, Uni
+- Dex 0195: CHUNSOFT
+- Dex 0196: CHUNSOFT
+- Dex 0197: CHUNSOFT, JFain, Emmuffin
+- Dex 0198: CHUNSOFT, Smalusion, Caitemis
+- Dex 0199: CHUNSOFT
+- Dex 0200: CHUNSOFT, Emboarger
+- Dex 0201: CHUNSOFT
+- Dex 0202: CHUNSOFT
+- Dex 0203: CHUNSOFT, JFain
+- Dex 0204: CHUNSOFT
+- Dex 0205: CHUNSOFT
+- Dex 0206: CHUNSOFT, G〜, Hanbei
+- Dex 0207: CHUNSOFT, JFain
+- Dex 0208: CHUNSOFT
+- Dex 0209: CHUNSOFT, Emmuffin
+- Dex 0210: CHUNSOFT
+- Dex 0211: CHUNSOFT
+- Dex 0212: CHUNSOFT
+- Dex 0213: CHUNSOFT
+- Dex 0214: CHUNSOFT
+- Dex 0215: CHUNSOFT, JFain, Grimlin
+- Dex 0216: CHUNSOFT, Emmuffin
+- Dex 0217: CHUNSOFT
+- Dex 0218: CHUNSOFT
+- Dex 0219: CHUNSOFT
+- Dex 0220: CHUNSOFT, Caitemis
+- Dex 0221: CHUNSOFT
+- Dex 0222: CHUNSOFT
+- Dex 0223: CHUNSOFT
+- Dex 0224: CHUNSOFT
+- Dex 0225: CHUNSOFT, G〜, FlowerSnek
+- Dex 0226: CHUNSOFT
+- Dex 0227: CHUNSOFT
+- Dex 0228: CHUNSOFT, JFain
+- Dex 0229: CHUNSOFT
+- Dex 0230: CHUNSOFT
+- Dex 0231: CHUNSOFT
+- Dex 0232: CHUNSOFT, Emmuffin
+- Dex 0233: CHUNSOFT
+- Dex 0234: CHUNSOFT
+- Dex 0235: CHUNSOFT, Emmuffin
+- Dex 0236: CHUNSOFT, Caitemis
+- Dex 0237: CHUNSOFT
+- Dex 0238: CHUNSOFT, baronessfaron
+- Dex 0239: CHUNSOFT
+- Dex 0240: CHUNSOFT, Emboarger
+- Dex 0241: CHUNSOFT
+- Dex 0242: CHUNSOFT
 - Dex 0243: CHUNSOFT
 - Dex 0244: CHUNSOFT
 - Dex 0245: CHUNSOFT
@@ -49,6 +265,122 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0258: CHUNSOFT
 - Dex 0259: CHUNSOFT
 - Dex 0260: CHUNSOFT, Emmuffin
+- Dex 0261: CHUNSOFT, Smalusion
+- Dex 0262: CHUNSOFT, KCN015
+- Dex 0263: CHUNSOFT, Caitemis, Emmuffin
+- Dex 0264: CHUNSOFT
+- Dex 0265: CHUNSOFT
+- Dex 0266: CHUNSOFT
+- Dex 0267: CHUNSOFT
+- Dex 0268: CHUNSOFT
+- Dex 0269: CHUNSOFT
+- Dex 0270: CHUNSOFT
+- Dex 0271: CHUNSOFT
+- Dex 0272: CHUNSOFT
+- Dex 0273: CHUNSOFT, Caitemis
+- Dex 0274: CHUNSOFT, JFain
+- Dex 0275: CHUNSOFT
+- Dex 0276: CHUNSOFT
+- Dex 0277: CHUNSOFT, Emmuffin
+- Dex 0278: CHUNSOFT
+- Dex 0279: CHUNSOFT
+- Dex 0280: CHUNSOFT, JFain, NeroIntruder
+- Dex 0281: CHUNSOFT, JFain
+- Dex 0282: CHUNSOFT
+- Dex 0283: CHUNSOFT
+- Dex 0284: CHUNSOFT
+- Dex 0285: CHUNSOFT
+- Dex 0286: CHUNSOFT, Emmuffin
+- Dex 0287: CHUNSOFT
+- Dex 0288: CHUNSOFT
+- Dex 0289: CHUNSOFT
+- Dex 0290: CHUNSOFT
+- Dex 0291: CHUNSOFT
+- Dex 0292: CHUNSOFT
+- Dex 0293: CHUNSOFT
+- Dex 0294: CHUNSOFT
+- Dex 0295: CHUNSOFT
+- Dex 0296: CHUNSOFT, anomalocaris
+- Dex 0297: CHUNSOFT
+- Dex 0298: CHUNSOFT
+- Dex 0299: CHUNSOFT
+- Dex 0300: CHUNSOFT
+- Dex 0301: CHUNSOFT, Ginnie
+- Dex 0302: CHUNSOFT
+- Dex 0303: CHUNSOFT
+- Dex 0304: CHUNSOFT, Emboarger
+- Dex 0305: CHUNSOFT
+- Dex 0306: CHUNSOFT
+- Dex 0307: CHUNSOFT
+- Dex 0308: CHUNSOFT
+- Dex 0309: CHUNSOFT, JFain
+- Dex 0310: CHUNSOFT, Caitemis
+- Dex 0311: CHUNSOFT, baronessfaron
+- Dex 0312: CHUNSOFT, baronessfaron
+- Dex 0313: CHUNSOFT
+- Dex 0314: CHUNSOFT
+- Dex 0315: CHUNSOFT, JFain
+- Dex 0316: CHUNSOFT
+- Dex 0317: CHUNSOFT
+- Dex 0318: CHUNSOFT
+- Dex 0319: CHUNSOFT
+- Dex 0320: CHUNSOFT
+- Dex 0321: CHUNSOFT
+- Dex 0322: CHUNSOFT
+- Dex 0323: CHUNSOFT
+- Dex 0324: CHUNSOFT
+- Dex 0325: CHUNSOFT
+- Dex 0326: CHUNSOFT
+- Dex 0327: CHUNSOFT, JFain
+- Dex 0328: CHUNSOFT, Caitemis, Emmuffin
+- Dex 0329: CHUNSOFT
+- Dex 0330: CHUNSOFT
+- Dex 0331: CHUNSOFT
+- Dex 0332: CHUNSOFT
+- Dex 0333: CHUNSOFT, Emmuffin
+- Dex 0334: CHUNSOFT, TawnySoup
+- Dex 0335: CHUNSOFT, KCN015
+- Dex 0336: CHUNSOFT
+- Dex 0337: CHUNSOFT
+- Dex 0338: CHUNSOFT
+- Dex 0339: CHUNSOFT
+- Dex 0340: CHUNSOFT
+- Dex 0341: CHUNSOFT, Caitemis
+- Dex 0342: CHUNSOFT
+- Dex 0343: CHUNSOFT
+- Dex 0344: CHUNSOFT
+- Dex 0345: CHUNSOFT
+- Dex 0346: CHUNSOFT, JFain
+- Dex 0347: CHUNSOFT
+- Dex 0348: CHUNSOFT
+- Dex 0349: CHUNSOFT
+- Dex 0350: CHUNSOFT
+- Dex 0351: CHUNSOFT
+- Dex 0352: CHUNSOFT, Top\_Kec
+- Dex 0353: CHUNSOFT, Caitemis
+- Dex 0354: CHUNSOFT
+- Dex 0355: CHUNSOFT, JFain
+- Dex 0356: CHUNSOFT
+- Dex 0357: CHUNSOFT, Emmuffin
+- Dex 0358: CHUNSOFT
+- Dex 0359: CHUNSOFT, Deeshura, Top\_Kec
+- Dex 0360: CHUNSOFT
+- Dex 0361: CHUNSOFT, JFain
+- Dex 0362: CHUNSOFT
+- Dex 0363: CHUNSOFT, JFain
+- Dex 0364: CHUNSOFT
+- Dex 0365: CHUNSOFT
+- Dex 0366: CHUNSOFT
+- Dex 0367: CHUNSOFT
+- Dex 0368: CHUNSOFT
+- Dex 0369: CHUNSOFT
+- Dex 0370: CHUNSOFT
+- Dex 0371: CHUNSOFT, JFain
+- Dex 0372: CHUNSOFT
+- Dex 0373: CHUNSOFT, Emmuffin
+- Dex 0374: CHUNSOFT
+- Dex 0375: CHUNSOFT
+- Dex 0376: CHUNSOFT
 - Dex 0382: CHUNSOFT
 - Dex 0383: CHUNSOFT
 - Dex 0384: CHUNSOFT
@@ -63,6 +395,90 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0393: CHUNSOFT
 - Dex 0394: CHUNSOFT
 - Dex 0395: CHUNSOFT
+- Dex 0396: CHUNSOFT, Emboarger, JFain
+- Dex 0397: CHUNSOFT
+- Dex 0398: CHUNSOFT, Audino
+- Dex 0399: CHUNSOFT, Emmuffin
+- Dex 0400: CHUNSOFT
+- Dex 0401: CHUNSOFT
+- Dex 0402: CHUNSOFT
+- Dex 0403: CHUNSOFT
+- Dex 0404: CHUNSOFT, Caitemis
+- Dex 0405: CHUNSOFT
+- Dex 0406: CHUNSOFT, Uni
+- Dex 0407: CHUNSOFT, JFain, G〜
+- Dex 0408: CHUNSOFT
+- Dex 0409: CHUNSOFT
+- Dex 0410: CHUNSOFT
+- Dex 0411: CHUNSOFT
+- Dex 0412: CHUNSOFT, Caitemis
+- Dex 0413: CHUNSOFT
+- Dex 0414: CHUNSOFT
+- Dex 0415: CHUNSOFT
+- Dex 0416: CHUNSOFT
+- Dex 0417: CHUNSOFT, JFain, baronessfaron
+- Dex 0418: CHUNSOFT, Reimu\\\_needs\\\_$$$
+- Dex 0419: CHUNSOFT
+- Dex 0420: CHUNSOFT
+- Dex 0421: CHUNSOFT
+- Dex 0422: CHUNSOFT
+- Dex 0423: CHUNSOFT
+- Dex 0424: CHUNSOFT
+- Dex 0425: CHUNSOFT
+- Dex 0426: CHUNSOFT
+- Dex 0427: CHUNSOFT, JFain
+- Dex 0428: CHUNSOFT
+- Dex 0429: CHUNSOFT
+- Dex 0430: CHUNSOFT, Caitemis
+- Dex 0431: CHUNSOFT, baronessfaron
+- Dex 0432: CHUNSOFT
+- Dex 0433: CHUNSOFT, anomalocaris
+- Dex 0434: CHUNSOFT, JFain
+- Dex 0435: CHUNSOFT
+- Dex 0436: CHUNSOFT
+- Dex 0437: CHUNSOFT
+- Dex 0438: CHUNSOFT
+- Dex 0439: CHUNSOFT, JFain
+- Dex 0440: CHUNSOFT, JFain
+- Dex 0441: CHUNSOFT, JFain
+- Dex 0442: CHUNSOFT
+- Dex 0443: CHUNSOFT
+- Dex 0444: CHUNSOFT
+- Dex 0445: CHUNSOFT
+- Dex 0446: CHUNSOFT
+- Dex 0447: CHUNSOFT
+- Dex 0448: CHUNSOFT, Emmuffin
+- Dex 0449: CHUNSOFT
+- Dex 0450: CHUNSOFT
+- Dex 0451: CHUNSOFT
+- Dex 0452: CHUNSOFT
+- Dex 0453: CHUNSOFT, Caitemis
+- Dex 0454: CHUNSOFT
+- Dex 0455: CHUNSOFT
+- Dex 0456: CHUNSOFT, JFain
+- Dex 0457: CHUNSOFT
+- Dex 0458: CHUNSOFT
+- Dex 0459: CHUNSOFT
+- Dex 0460: CHUNSOFT
+- Dex 0461: CHUNSOFT
+- Dex 0462: CHUNSOFT
+- Dex 0463: CHUNSOFT
+- Dex 0464: CHUNSOFT
+- Dex 0465: CHUNSOFT
+- Dex 0466: CHUNSOFT
+- Dex 0467: CHUNSOFT
+- Dex 0468: CHUNSOFT
+- Dex 0469: CHUNSOFT
+- Dex 0470: CHUNSOFT, baronessfaron
+- Dex 0471: CHUNSOFT, JFain, baronessfaron
+- Dex 0472: CHUNSOFT
+- Dex 0473: CHUNSOFT
+- Dex 0474: CHUNSOFT, Caitemis
+- Dex 0475: CHUNSOFT
+- Dex 0476: CHUNSOFT
+- Dex 0477: CHUNSOFT, Caitemis
+- Dex 0478: CHUNSOFT
+- Dex 0479: CHUNSOFT
 - Dex 0483: CHUNSOFT
 - Dex 0484: CHUNSOFT
 - Dex 0487: CHUNSOFT
@@ -80,12 +496,146 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0007: CHUNSOFT
 - Dex 0008: CHUNSOFT, Emmuffin
 - Dex 0009: CHUNSOFT, Emmuffin, Top\_Kec
+- Dex 0010: CHUNSOFT, Frostdrop1, baronessfaron
+- Dex 0011: CHUNSOFT, Emboarger, baronessfaron, Blanky
+- Dex 0012: CHUNSOFT, Emmuffin
+- Dex 0013: CHUNSOFT, Novie
+- Dex 0014: CHUNSOFT, Caitemis
+- Dex 0015: CHUNSOFT, Fable
+- Dex 0016: CHUNSOFT, JFain
+- Dex 0017: CHUNSOFT, Tainted\#3886
+- Dex 0018: CHUNSOFT, FalafelPorpoise
+- Dex 0019: CHUNSOFT, Frostdrop1
+- Dex 0020: CHUNSOFT, G〜, baronessfaron
+- Dex 0021: CHUNSOFT, Blanky, Cloudy
+- Dex 0022: CHUNSOFT, Caitemis
+- Dex 0023: CHUNSOFT, drawsstuff, Fearless-Quit, TawnySoup
+- Dex 0024: CHUNSOFT, drawsstuff, Noo, Emmuffin
+- Dex 0025: CHUNSOFT
+- Dex 0026: CHUNSOFT, C\_Pariah, 3Monika4, G〜
+- Dex 0027: CHUNSOFT, Vex, ShyStarryRain
+- Dex 0028: CHUNSOFT, XModxGodX, Okami
+- Dex 0029: CHUNSOFT, JFain, Fearless-Quit
+- Dex 0030: CHUNSOFT, TawnySoup
+- Dex 0031: CHUNSOFT, Emboarger, TawnySoup
+- Dex 0032: CHUNSOFT, JFain
+- Dex 0033: CHUNSOFT, JustAGunk
+- Dex 0034: CHUNSOFT, JFain, Emboarger
+- Dex 0035: CHUNSOFT, ESTELSTARLIGHT
+- Dex 0036: CHUNSOFT, jackolanternjackalope, Gust
+- Dex 0037: CHUNSOFT
+- Dex 0038: CHUNSOFT, baronessfaron
+- Dex 0039: CHUNSOFT, Mojo, Emboarger
+- Dex 0040: CHUNSOFT, gromchurch, Emboarger, Gust, Gayschlatt
+- Dex 0041: CHUNSOFT, fledermaus
+- Dex 0042: CHUNSOFT, JFain
+- Dex 0043: CHUNSOFT, Felis-Licht, ShyStarryRain
+- Dex 0044: CHUNSOFT, chikorene
+- Dex 0045: CHUNSOFT
+- Dex 0046: CHUNSOFT, jackolanternjackalope, G〜, bwappi
+- Dex 0047: CHUNSOFT
+- Dex 0048: CHUNSOFT, Blanky
+- Dex 0049: CHUNSOFT, skygummi, Mooncaller
+- Dex 0050: CHUNSOFT, Gust, FlowerSnek
+- Dex 0051: CHUNSOFT, Gust
+- Dex 0052: CHUNSOFT, PhillipsYoung
+- Dex 0053: CHUNSOFT, baronessfaron, Emmuffin
+- Dex 0054: CHUNSOFT, Felis-Licht, Morei
+- Dex 0055: CHUNSOFT, JFain, Caitemis
+- Dex 0056: CHUNSOFT, baronessfaron
+- Dex 0057: CHUNSOFT
+- Dex 0058: CHUNSOFT, Deltex12, LT
+- Dex 0059: CHUNSOFT, baronessfaron
+- Dex 0060: CHUNSOFT, Axcel
+- Dex 0061: CHUNSOFT, JFain
+- Dex 0062: CHUNSOFT, Magu, JustAGunk
+- Dex 0063: CHUNSOFT, JFain, cosmosully
+- Dex 0064: CHUNSOFT, 0palite, baronessfaron
+- Dex 0065: CHUNSOFT, Gust
+- Dex 0066: CHUNSOFT, Felis-Licht, Morei
+- Dex 0067: CHUNSOFT, JFain
+- Dex 0068: CHUNSOFT
+- Dex 0069: CHUNSOFT, baronessfaron, xem credits.txt ([portrait/0069](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0069/credits.txt))
+- Dex 0070: CHUNSOFT, G〜
+- Dex 0071: CHUNSOFT
+- Dex 0072: CHUNSOFT, Caitemis, brookriver
+- Dex 0073: CHUNSOFT
+- Dex 0074: CHUNSOFT, JustAGunk
+- Dex 0075: CHUNSOFT, Tainted\#3886
+- Dex 0076: CHUNSOFT, baronessfaron
+- Dex 0077: CHUNSOFT, deltaflare, baronessfaron
+- Dex 0078: CHUNSOFT, deltaflare, baronessfaron
+- Dex 0079: CHUNSOFT, Morei, xem credits.txt ([portrait/0079](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0079/credits.txt))
+- Dex 0080: CHUNSOFT, Caitemis
+- Dex 0081: CHUNSOFT, Fearless-Quit, Emboarger
+- Dex 0082: CHUNSOFT, SirViolet
+- Dex 0083: CHUNSOFT, Noo
+- Dex 0084: CHUNSOFT, Ray2064
+- Dex 0085: CHUNSOFT, Top\_Kec
+- Dex 0086: CHUNSOFT, baronessfaron
+- Dex 0087: CHUNSOFT, Blanca
+- Dex 0088: CHUNSOFT
+- Dex 0089: CHUNSOFT
+- Dex 0090: CHUNSOFT, Emmuffin
+- Dex 0091: CHUNSOFT
 - Dex 0092: CHUNSOFT, JFain
 - Dex 0093: CHUNSOFT, PhillipsYoung
 - Dex 0094: CHUNSOFT, Some\_Shinx, PhillipsYoung, baronessfaron
+- Dex 0095: CHUNSOFT, baronessfaron, radpeepo
+- Dex 0096: CHUNSOFT, Caitemis, drawsstuff, G〜
+- Dex 0097: CHUNSOFT, Caitemis
+- Dex 0098: CHUNSOFT, xem credits.txt ([portrait/0098](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0098/credits.txt))
+- Dex 0099: CHUNSOFT, baronessfaron
+- Dex 0100: CHUNSOFT, JFain
+- Dex 0101: CHUNSOFT, PhillipsYoung, G〜
+- Dex 0102: CHUNSOFT
+- Dex 0103: CHUNSOFT, bwappi
+- Dex 0104: CHUNSOFT, Felis-Licht, Morei, Emmuffin
+- Dex 0105: CHUNSOFT, JFain, Emmuffin
+- Dex 0106: CHUNSOFT, Tainted\#3886, G〜
+- Dex 0107: CHUNSOFT
+- Dex 0108: CHUNSOFT, Shitpost\_Sunkern
+- Dex 0109: CHUNSOFT, Caitemis
+- Dex 0110: CHUNSOFT
+- Dex 0111: CHUNSOFT, chikorene
+- Dex 0112: CHUNSOFT, JFain, PhillipsYoung
+- Dex 0113: CHUNSOFT, Mojo
+- Dex 0114: CHUNSOFT, JFain, Morei
+- Dex 0115: CHUNSOFT, Top\_Kec
+- Dex 0116: CHUNSOFT, frostibirb, Blanky
+- Dex 0117: CHUNSOFT
+- Dex 0118: CHUNSOFT, baronessfaron
+- Dex 0119: CHUNSOFT
+- Dex 0120: CHUNSOFT, JustAGunk
+- Dex 0121: CHUNSOFT
+- Dex 0122: CHUNSOFT
+- Dex 0123: CHUNSOFT, Noo, G〜
+- Dex 0124: CHUNSOFT
+- Dex 0125: CHUNSOFT, Coksi
+- Dex 0126: CHUNSOFT, Caitemis
+- Dex 0127: CHUNSOFT
+- Dex 0128: CHUNSOFT, Emmuffin
+- Dex 0129: CHUNSOFT, JemDragons
+- Dex 0130: CHUNSOFT, G〜, baronessfaron
+- Dex 0131: CHUNSOFT, C\_Pariah, silverfox88
+- Dex 0132: CHUNSOFT, xem credits.txt ([portrait/0132](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0132/credits.txt))
+- Dex 0133: CHUNSOFT
+- Dex 0134: CHUNSOFT, baronessfaron
+- Dex 0135: CHUNSOFT, MOTHERHENNA, Morei, Vynnyal, baronessfaron, ShyStarryRain
+- Dex 0136: CHUNSOFT, LegendaryPhoenix, baronessfaron, Vynnyal, ShyStarryRain
+- Dex 0137: CHUNSOFT, Mojo, Emmuffin
+- Dex 0138: CHUNSOFT, Frostdrop1
+- Dex 0139: CHUNSOFT
+- Dex 0140: CHUNSOFT, Frostdrop1, G〜
+- Dex 0141: CHUNSOFT, G〜
+- Dex 0142: CHUNSOFT, Caitemis
+- Dex 0143: CHUNSOFT, NOLASMOR, Emboarger
 - Dex 0144: CHUNSOFT
 - Dex 0145: CHUNSOFT
 - Dex 0146: CHUNSOFT
+- Dex 0147: CHUNSOFT, frostibirb, Gust
+- Dex 0148: CHUNSOFT, Emmuffin
+- Dex 0149: CHUNSOFT, MOTHERHENNA, Emboarger, AlexGroeger
 - Dex 0150: CHUNSOFT, baronessfaron
 - Dex 0151: CHUNSOFT, Mojo, G〜, baronessfaron
 - Dex 0152: CHUNSOFT, baronessfaron
@@ -97,6 +647,88 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0158: CHUNSOFT
 - Dex 0159: CHUNSOFT, C\_Pariah
 - Dex 0160: CHUNSOFT, Noo
+- Dex 0161: CHUNSOFT, JFain, Deleca7755, Emmuffin
+- Dex 0162: CHUNSOFT, RelicCipher
+- Dex 0163: CHUNSOFT, JFain
+- Dex 0164: CHUNSOFT, G〜, Magu
+- Dex 0165: CHUNSOFT, JFain
+- Dex 0166: CHUNSOFT, JFain
+- Dex 0167: CHUNSOFT, JFain
+- Dex 0168: CHUNSOFT, G〜, radpeepo
+- Dex 0169: CHUNSOFT, \<ElGian\>, Emmuffin
+- Dex 0170: CHUNSOFT, JFain
+- Dex 0171: CHUNSOFT, xem credits.txt ([portrait/0171](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0171/credits.txt))
+- Dex 0172: CHUNSOFT, C\_Pariah
+- Dex 0173: CHUNSOFT, JFain, Deleca7755, baronessfaron
+- Dex 0174: CHUNSOFT, Gust
+- Dex 0175: CHUNSOFT, JFain, baronessfaron
+- Dex 0176: CHUNSOFT, Emmuffin
+- Dex 0177: CHUNSOFT, JFain
+- Dex 0178: CHUNSOFT, G〜, Top\_Kec, xem credits.txt ([portrait/0178](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0178/credits.txt))
+- Dex 0179: CHUNSOFT, Felis-Licht
+- Dex 0180: CHUNSOFT, xem credits.txt ([portrait/0180](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0180/credits.txt))
+- Dex 0181: CHUNSOFT, Soulja
+- Dex 0182: CHUNSOFT, gromchurch
+- Dex 0183: CHUNSOFT, Fearless-Quit, JARLEYPENO
+- Dex 0184: CHUNSOFT, Emmuffin, ShyStarryRain
+- Dex 0185: CHUNSOFT, xem credits.txt ([portrait/0185](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0185/credits.txt))
+- Dex 0186: CHUNSOFT, Caitemis
+- Dex 0187: CHUNSOFT, JFain
+- Dex 0188: CHUNSOFT, JFain, Morei, Emmuffin
+- Dex 0189: CHUNSOFT, Deleca7755
+- Dex 0190: CHUNSOFT, JFain, baronessfaron
+- Dex 0191: CHUNSOFT, JFain, MeepTheMareep02, Top\_Kec
+- Dex 0192: CHUNSOFT, Gust
+- Dex 0193: CHUNSOFT, JFain
+- Dex 0194: CHUNSOFT, Felis-Licht, Emmuffin, ShyStarryRain
+- Dex 0195: CHUNSOFT, Emmuffin
+- Dex 0196: CHUNSOFT, 0palite, baronessfaron
+- Dex 0197: CHUNSOFT, Mojo, Emmuffin
+- Dex 0198: CHUNSOFT, JFain, baronessfaron, Emmuffin
+- Dex 0199: CHUNSOFT, Emmuffin
+- Dex 0200: CHUNSOFT, RoyalRust, Morei
+- Dex 0201: CHUNSOFT, Magu
+- Dex 0202: CHUNSOFT, Tainted\#3886, Gust
+- Dex 0203: CHUNSOFT, Bluetails\_the\_Buizel, Emmuffin, Emboarger, Noo, Deeshura
+- Dex 0204: CHUNSOFT, JFain
+- Dex 0205: CHUNSOFT
+- Dex 0206: CHUNSOFT, Blanca, G〜, Caitemis
+- Dex 0207: CHUNSOFT, NeroIntruder
+- Dex 0208: CHUNSOFT
+- Dex 0209: CHUNSOFT, JFain, Gust
+- Dex 0210: CHUNSOFT, Johanne2
+- Dex 0211: CHUNSOFT, brookriver
+- Dex 0212: CHUNSOFT, Emboarger
+- Dex 0213: CHUNSOFT, Emmuffin
+- Dex 0214: CHUNSOFT, JFain
+- Dex 0215: CHUNSOFT, JFain, Emboarger, Morei, cosmosully
+- Dex 0216: CHUNSOFT, Gust, PhillipsYoung
+- Dex 0217: CHUNSOFT, baronessfaron, Tainted\#3886, PhillipsYoung
+- Dex 0218: CHUNSOFT, JFain
+- Dex 0219: CHUNSOFT, JFain
+- Dex 0220: CHUNSOFT, JFain
+- Dex 0221: CHUNSOFT, Emmuffin
+- Dex 0222: CHUNSOFT, Emmuffin, Fearless-Quit
+- Dex 0223: CHUNSOFT, JFain, Caitemis
+- Dex 0224: CHUNSOFT, Top\_Kec
+- Dex 0225: CHUNSOFT, C\_Pariah
+- Dex 0226: CHUNSOFT, Emmuffin
+- Dex 0227: CHUNSOFT, Noo
+- Dex 0228: CHUNSOFT, JFain, Gust
+- Dex 0229: CHUNSOFT, PhillipsYoung, Morei, xem credits.txt ([portrait/0229](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0229/credits.txt))
+- Dex 0230: CHUNSOFT, Emmuffin
+- Dex 0231: CHUNSOFT
+- Dex 0232: CHUNSOFT, Emboarger, G〜
+- Dex 0233: CHUNSOFT, Blanca, bwappi
+- Dex 0234: CHUNSOFT, G〜
+- Dex 0235: CHUNSOFT, Fearless-Quit
+- Dex 0236: CHUNSOFT, JFain, PhillipsYoung
+- Dex 0237: CHUNSOFT, Noo
+- Dex 0238: CHUNSOFT, Gust
+- Dex 0239: CHUNSOFT, ANGELS\_SNACK, Morei
+- Dex 0240: CHUNSOFT, JFain
+- Dex 0241: CHUNSOFT, Vex, Emboarger
+- Dex 0242: CHUNSOFT, JFain
 - Dex 0243: CHUNSOFT, programmedsleepstate
 - Dex 0244: CHUNSOFT, Top\_Kec
 - Dex 0245: CHUNSOFT, Emmuffin
@@ -111,6 +743,122 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0258: CHUNSOFT
 - Dex 0259: CHUNSOFT, C\_Pariah
 - Dex 0260: CHUNSOFT, Emmuffin
+- Dex 0261: CHUNSOFT, DasK, Smalusion, Emmuffin
+- Dex 0262: CHUNSOFT, deltaflare, Caitemis, Gust
+- Dex 0263: CHUNSOFT, DasK, G〜
+- Dex 0264: CHUNSOFT
+- Dex 0265: CHUNSOFT, Novie
+- Dex 0266: CHUNSOFT, FlowerSnek
+- Dex 0267: CHUNSOFT, Caitemis
+- Dex 0268: CHUNSOFT
+- Dex 0269: CHUNSOFT, Caitemis
+- Dex 0270: CHUNSOFT, smartini, Morei
+- Dex 0271: CHUNSOFT, baronessfaron, Gust
+- Dex 0272: CHUNSOFT
+- Dex 0273: CHUNSOFT, xem credits.txt ([portrait/0273](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0273/credits.txt))
+- Dex 0274: CHUNSOFT, Emmuffin
+- Dex 0275: CHUNSOFT, Emboarger, Tainted\#3886, Gust
+- Dex 0276: CHUNSOFT, Top\_Kec
+- Dex 0277: CHUNSOFT, Caitemis
+- Dex 0278: CHUNSOFT, snarbs
+- Dex 0279: CHUNSOFT, baronessfaron, Caitemis
+- Dex 0280: CHUNSOFT, JFain, baronessfaron
+- Dex 0281: CHUNSOFT, JFain, PhillipsYoung
+- Dex 0282: CHUNSOFT, Ichor, Emmuffin
+- Dex 0283: CHUNSOFT, JFain, Fearless-Quit
+- Dex 0284: CHUNSOFT, baronessfaron
+- Dex 0285: CHUNSOFT, drawsstuff
+- Dex 0286: CHUNSOFT, JFain, Noo, G〜
+- Dex 0287: CHUNSOFT, Caitemis, radpeepo
+- Dex 0288: CHUNSOFT
+- Dex 0289: CHUNSOFT, Caitemis
+- Dex 0290: CHUNSOFT, Caitemis
+- Dex 0291: CHUNSOFT, baronessfaron
+- Dex 0292: CHUNSOFT, Novie
+- Dex 0293: CHUNSOFT, Blanky
+- Dex 0294: CHUNSOFT, Gust
+- Dex 0295: CHUNSOFT
+- Dex 0296: CHUNSOFT, baronessfaron
+- Dex 0297: CHUNSOFT
+- Dex 0298: CHUNSOFT, Fable
+- Dex 0299: CHUNSOFT, JFain
+- Dex 0300: CHUNSOFT
+- Dex 0301: CHUNSOFT, 0palite, baronessfaron
+- Dex 0302: CHUNSOFT, PhillipsYoung
+- Dex 0303: CHUNSOFT, baronessfaron, Emmuffin
+- Dex 0304: CHUNSOFT, Morei, xem credits.txt ([portrait/0304](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0304/credits.txt))
+- Dex 0305: CHUNSOFT, baronessfaron, Magu
+- Dex 0306: CHUNSOFT, JemDragons, baronessfaron
+- Dex 0307: CHUNSOFT
+- Dex 0308: CHUNSOFT, Gust
+- Dex 0309: CHUNSOFT, Caitemis, baronessfaron
+- Dex 0310: CHUNSOFT, Gust
+- Dex 0311: CHUNSOFT, C\_Pariah
+- Dex 0312: CHUNSOFT, C\_Pariah
+- Dex 0313: CHUNSOFT, JFain, NOLASMOR
+- Dex 0314: CHUNSOFT, JFain
+- Dex 0315: CHUNSOFT, JFain, G〜
+- Dex 0316: CHUNSOFT, Emmuffin
+- Dex 0317: CHUNSOFT, Caitemis
+- Dex 0318: CHUNSOFT, baronessfaron
+- Dex 0319: CHUNSOFT, baronessfaron
+- Dex 0320: CHUNSOFT, Noo, Caitemis
+- Dex 0321: CHUNSOFT, FalafelPorpoise
+- Dex 0322: CHUNSOFT, Emmuffin
+- Dex 0323: CHUNSOFT, JFain
+- Dex 0324: CHUNSOFT, Gust
+- Dex 0325: CHUNSOFT, Emmuffin
+- Dex 0326: CHUNSOFT, JFain
+- Dex 0327: CHUNSOFT, Gust
+- Dex 0328: CHUNSOFT, JFain, Caitemis
+- Dex 0329: CHUNSOFT, Frostdrop1
+- Dex 0330: CHUNSOFT, JFain, Top\_Kec
+- Dex 0331: CHUNSOFT, Emboarger
+- Dex 0332: CHUNSOFT, baronessfaron, Noo
+- Dex 0333: CHUNSOFT, Emmuffin
+- Dex 0334: CHUNSOFT, gromchurch, NikolaP, TawnySoup
+- Dex 0335: CHUNSOFT, Emmuffin
+- Dex 0336: CHUNSOFT, DasK, Tainted\#3886, Emmuffin
+- Dex 0337: CHUNSOFT, Okami
+- Dex 0338: CHUNSOFT
+- Dex 0339: CHUNSOFT, chikorene
+- Dex 0340: CHUNSOFT, Noo, Emmuffin, baronessfaron
+- Dex 0341: CHUNSOFT, baronessfaron, Gust
+- Dex 0342: CHUNSOFT, 0palite, Top\_Kec
+- Dex 0343: CHUNSOFT, Gust, Caitemis, lumiscosity, JustAGunk
+- Dex 0344: CHUNSOFT, Emmuffin
+- Dex 0345: CHUNSOFT, Aviivix, NOLASMOR
+- Dex 0346: CHUNSOFT, baronessfaron
+- Dex 0347: CHUNSOFT, Frostdrop1
+- Dex 0348: CHUNSOFT, Morei, Noo
+- Dex 0349: CHUNSOFT, xem credits.txt ([portrait/0349](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0349/credits.txt))
+- Dex 0350: CHUNSOFT, Emmuffin
+- Dex 0351: CHUNSOFT, JFain, ShyStarryRain, bwappi
+- Dex 0352: CHUNSOFT, G〜
+- Dex 0353: CHUNSOFT, baronessfaron
+- Dex 0354: CHUNSOFT, Morei, baronessfaron
+- Dex 0355: CHUNSOFT, baronessfaron, Emmuffin
+- Dex 0356: CHUNSOFT, Tainted\#3886, baronessfaron, G〜
+- Dex 0357: CHUNSOFT, JFain, Palika, Emmuffin
+- Dex 0358: CHUNSOFT, chime, baronessfaron
+- Dex 0359: CHUNSOFT, Emmuffin, baronessfaron
+- Dex 0360: CHUNSOFT, Gust, baronessfaron, Emmuffin
+- Dex 0361: CHUNSOFT, Caitemis
+- Dex 0362: CHUNSOFT, JFain
+- Dex 0363: CHUNSOFT, Emmuffin
+- Dex 0364: CHUNSOFT, Emmuffin
+- Dex 0365: CHUNSOFT
+- Dex 0366: CHUNSOFT, baronessfaron, Magu
+- Dex 0367: CHUNSOFT, Emmuffin
+- Dex 0368: CHUNSOFT, Emmuffin
+- Dex 0369: CHUNSOFT, Emmuffin
+- Dex 0370: CHUNSOFT, FlowerSnek
+- Dex 0371: CHUNSOFT, C\_Pariah
+- Dex 0372: CHUNSOFT
+- Dex 0373: CHUNSOFT, Emmuffin
+- Dex 0374: CHUNSOFT, xem credits.txt ([portrait/0374](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0374/credits.txt))
+- Dex 0375: CHUNSOFT, JFain, \<ElGian\>
+- Dex 0376: CHUNSOFT, Emmuffin
 - Dex 0382: CHUNSOFT, CamusZekeSirius, Top\_Kec
 - Dex 0383: CHUNSOFT, Mojo, Top\_Kec
 - Dex 0384: CHUNSOFT, CamusZekeSirius, Top\_Kec
@@ -125,6 +873,90 @@ từng dex nằm ở `public/sprites/<dex>/credits.txt` và `public/portraits/<d
 - Dex 0393: CHUNSOFT
 - Dex 0394: CHUNSOFT, Emboarger, Emmuffin
 - Dex 0395: CHUNSOFT, 0palite
+- Dex 0396: CHUNSOFT, CamusZekeSirius
+- Dex 0397: CHUNSOFT, CamusZekeSirius
+- Dex 0398: CHUNSOFT, CamusZekeSirius, ShyStarryRain, G〜
+- Dex 0399: CHUNSOFT, Gust, Emmuffin
+- Dex 0400: CHUNSOFT
+- Dex 0401: CHUNSOFT
+- Dex 0402: CHUNSOFT, JFain
+- Dex 0403: CHUNSOFT
+- Dex 0404: CHUNSOFT, C\_Pariah
+- Dex 0405: CHUNSOFT, Soulja
+- Dex 0406: CHUNSOFT, Deeshura, xem credits.txt ([portrait/0406](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0406/credits.txt))
+- Dex 0407: CHUNSOFT, baronessfaron, G〜
+- Dex 0408: CHUNSOFT, JFain
+- Dex 0409: CHUNSOFT, Noo, NikolaP
+- Dex 0410: CHUNSOFT, A\_Lettuce
+- Dex 0411: CHUNSOFT, baronessfaron
+- Dex 0412: CHUNSOFT, snarbs
+- Dex 0413: CHUNSOFT, JFain
+- Dex 0414: CHUNSOFT, FlowerSnek
+- Dex 0415: CHUNSOFT, Morei
+- Dex 0416: CHUNSOFT, JFain, baronessfaron
+- Dex 0417: CHUNSOFT, baronessfaron
+- Dex 0418: CHUNSOFT, C\_Pariah
+- Dex 0419: CHUNSOFT, Caitemis
+- Dex 0420: CHUNSOFT, baronessfaron
+- Dex 0421: CHUNSOFT, Emmuffin, baronessfaron
+- Dex 0422: CHUNSOFT, chikorene
+- Dex 0423: CHUNSOFT, Emmuffin
+- Dex 0424: CHUNSOFT, JFain
+- Dex 0425: CHUNSOFT, JFain, Deleca7755, Fearless-Quit
+- Dex 0426: CHUNSOFT, NOLASMOR
+- Dex 0427: CHUNSOFT, frostibirb, SMBMASTER99, Gust
+- Dex 0428: CHUNSOFT, JFain
+- Dex 0429: CHUNSOFT, baronessfaron
+- Dex 0430: CHUNSOFT, baronessfaron
+- Dex 0431: CHUNSOFT, JFain, ShyStarryRain
+- Dex 0432: CHUNSOFT, Emmuffin
+- Dex 0433: CHUNSOFT, chime
+- Dex 0434: CHUNSOFT, C\_Pariah, JARLEYPENO
+- Dex 0435: CHUNSOFT, drawsstuff, Gayschlatt, G〜
+- Dex 0436: CHUNSOFT, chime
+- Dex 0437: CHUNSOFT
+- Dex 0438: CHUNSOFT, Caitemis
+- Dex 0439: CHUNSOFT, Emitone, G〜
+- Dex 0440: CHUNSOFT, Mojo
+- Dex 0441: CHUNSOFT, Gust, Gayschlatt
+- Dex 0442: CHUNSOFT, baronessfaron
+- Dex 0443: CHUNSOFT, JFain, G〜
+- Dex 0444: CHUNSOFT, dmDash
+- Dex 0445: CHUNSOFT, Top\_Kec, G〜
+- Dex 0446: CHUNSOFT
+- Dex 0447: CHUNSOFT, Fearless-Quit
+- Dex 0448: CHUNSOFT, JFain, Emmuffin, MilesFarber, Deeshura, G〜
+- Dex 0449: CHUNSOFT, Emmuffin
+- Dex 0450: CHUNSOFT, baronessfaron
+- Dex 0451: CHUNSOFT, Sunny, Cloudy
+- Dex 0452: CHUNSOFT
+- Dex 0453: CHUNSOFT, Emboarger, Noo, Gust
+- Dex 0454: CHUNSOFT, baronessfaron
+- Dex 0455: CHUNSOFT, JFain
+- Dex 0456: CHUNSOFT, JFain, Morei, xem credits.txt ([portrait/0456](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0456/credits.txt))
+- Dex 0457: CHUNSOFT, Emboarger
+- Dex 0458: CHUNSOFT, Gust
+- Dex 0459: CHUNSOFT, JARLEYPENO
+- Dex 0460: CHUNSOFT, SingingMudkip
+- Dex 0461: CHUNSOFT, JFain, PhillipsYoung, ShyStarryRain
+- Dex 0462: CHUNSOFT, baronessfaron
+- Dex 0463: CHUNSOFT, Emmuffin
+- Dex 0464: CHUNSOFT, G〜
+- Dex 0465: CHUNSOFT
+- Dex 0466: CHUNSOFT, Emboarger, JustAGunk
+- Dex 0467: CHUNSOFT
+- Dex 0468: CHUNSOFT, xem credits.txt ([portrait/0468](https://github.com/PMDCollab/SpriteCollab/blob/939768a8b2b7576c22434c8fdccc88749e1e5b5e/portrait/0468/credits.txt))
+- Dex 0469: CHUNSOFT, Top\_Kec
+- Dex 0470: CHUNSOFT, baronessfaron
+- Dex 0471: CHUNSOFT, JFain, PhillipsYoung
+- Dex 0472: CHUNSOFT, Emmuffin
+- Dex 0473: CHUNSOFT, G〜
+- Dex 0474: CHUNSOFT, Fable, G〜
+- Dex 0475: CHUNSOFT, JFain, baronessfaron
+- Dex 0476: CHUNSOFT, G〜
+- Dex 0477: CHUNSOFT, Caitemis, G〜
+- Dex 0478: CHUNSOFT, JFain, baronessfaron
+- Dex 0479: CHUNSOFT, Orange
 - Dex 0483: CHUNSOFT, CamusZekeSirius, G〜
 - Dex 0484: CHUNSOFT, CamusZekeSirius, TAYLORTRAP622, baronessfaron
 - Dex 0487: CHUNSOFT, CamusZekeSirius, G〜

@@ -4,19 +4,24 @@
 //  (State XP lưu CHỈ XP, không lưu level, nên đổi đường cong level ở đây là áp dụng ngay.)
 // =====================================================================
 
+import { GENERATED_LINES, GENERATED_ORDER, GENERATED_STATS } from './pool.generated';
+
 export type Tier = 1 | 2 | 3; // K1 = đọc/tìm, K2 = sửa/chạy (main: gọi subagent), K3 = kết thúc (main: hết lượt)
 export type VfxKind = 'projectile' | 'beam' | 'cone' | 'nova' | 'chain' | 'dash';
 export type Element =
   | 'fire' | 'water' | 'grass' | 'dragon' | 'fighting' | 'ghost' | 'psychic' | 'dark'
-  | 'ground' | 'rock' | 'ice' | 'steel' | 'flying' | 'poison' | 'normal' | 'electric';
+  | 'ground' | 'rock' | 'ice' | 'steel' | 'flying' | 'poison' | 'normal' | 'electric' | 'bug';
 
 export interface Skill { name: string; el: Element; vfx: VfxKind }
 export interface Form { dex: number; name: string }
 export interface LineEntry {
   color: string;               // màu thẻ đội
-  forms: [Form, Form, Form];   // tiến hóa: Lv1 / Lv(evolveLevels[0]) / Lv(evolveLevels[1])
-  // skills[tier][stage]: stage 0,1,2 tương ứng 3 dạng tiến hóa
-  skills: { 1: [Skill, Skill, Skill]; 2: [Skill, Skill, Skill]; 3: [Skill, Skill, Skill] };
+  /** 1-3 dạng. 3 dạng: Lv1 / Lv(evolveLevels[0]) / Lv(evolveLevels[1]); 2 dạng: Lv1 / Lv(XP.evolveLevelTwoForms); 1 dạng: không tiến hóa. Xem evolveLevelsFor. */
+  forms: Form[];
+  /** skills[tier][stage]: stage = chỉ số dạng, nên mỗi mảng có đúng forms.length phần tử. */
+  skills: { 1: Skill[]; 2: Skill[]; 3: Skill[] };
+  /** Hệ chính (để lọc trong màn chọn); thiếu thì lấy hệ của K1 dạng đầu. */
+  el?: Element;
 }
 export interface RosterEntry extends LineEntry { label: string }
 
@@ -26,12 +31,12 @@ const sk = (name: string, el: Element, vfx: VfxKind): Skill => ({ name, el, vfx 
 export const ELEMENT_COLORS: Record<Element, string> = {
   fire: '#ff7a2f', water: '#3fa7ff', grass: '#59d36b', dragon: '#7a5cff', fighting: '#d9452f',
   ghost: '#8a63c9', psychic: '#ff5fa2', dark: '#6b5a73', ground: '#d2a45a', rock: '#b8a86b',
-  ice: '#8fe8f5', steel: '#b9c4d6', flying: '#a8b8ff', poison: '#b45fd1', normal: '#e6e0d0', electric: '#ffe45c',
+  ice: '#8fe8f5', steel: '#b9c4d6', flying: '#a8b8ff', poison: '#b45fd1', normal: '#e6e0d0', electric: '#ffe45c', bug: '#a8c63a',
 };
 
-// Bể 13 dòng Pokémon (12 starter gen 1-4 + Gastly). Mỗi dòng: 3 dạng tiến hóa (Lv16/36) và 3 kỹ năng x 3 dạng (K1/K2/K3).
-// Một agent được gán MỘT dòng trong màn chọn; XP tính theo cặp (agent, dòng).
-export const LINES: Record<string, LineEntry> = {
+// 13 dòng viết tay (12 starter gen 1-4 + Gastly), 3 dạng tiến hóa (Lv16/36) và 3 kỹ năng x 3 dạng (K1/K2/K3). GIỮ NGUYÊN, không sinh lại.
+// Các họ Gen 1-4 còn lại (trừ huyền thoại/thần thoại) nằm trong pool.generated.ts do scripts/build-pool.mjs sinh ra.
+const HAND_LINES: Record<string, LineEntry> = {
   charmander: {
     color: '#ff8a3d',
     forms: [{ dex: 4, name: 'Charmander' }, { dex: 5, name: 'Charmeleon' }, { dex: 6, name: 'Charizard' }],
@@ -152,9 +157,12 @@ export const LINES: Record<string, LineEntry> = {
   },
 };
 
-export const LINE_ORDER = ['charmander', 'chimchar', 'gastly', 'mudkip', 'turtwig', 'squirtle', 'piplup', 'bulbasaur', 'chikorita', 'cyndaquil', 'totodile', 'treecko', 'torchic'];
-/** Thứ tự ưu tiên khi cần gán dòng "chưa dùng" cho agent mới. */
-export const LINE_SPARE_ORDER = ['bulbasaur', 'chikorita', 'cyndaquil', 'totodile', 'treecko', 'torchic', 'gastly', 'squirtle', 'piplup', 'mudkip', 'turtwig', 'chimchar', 'charmander'];
+/** Bể Pokémon của agent: 13 dòng viết tay + mọi họ tiến hóa Gen 1-4 không huyền thoại. Một agent được gán MỘT dòng trong màn chọn; XP tính theo cặp (agent, dòng). */
+export const LINES: Record<string, LineEntry> = { ...HAND_LINES, ...GENERATED_LINES };
+
+export const LINE_ORDER = ['charmander', 'chimchar', 'gastly', 'mudkip', 'turtwig', 'squirtle', 'piplup', 'bulbasaur', 'chikorita', 'cyndaquil', 'totodile', 'treecko', 'torchic', ...GENERATED_ORDER];
+/** Thứ tự ưu tiên khi cần gán dòng "chưa dùng" cho agent mới (chỉ để XEM tạm, xem peekLine). */
+export const LINE_SPARE_ORDER = ['bulbasaur', 'chikorita', 'cyndaquil', 'totodile', 'treecko', 'torchic', 'gastly', 'squirtle', 'piplup', 'mudkip', 'turtwig', 'chimchar', 'charmander', ...GENERATED_ORDER];
 export const MAIN_AGENT = 'main';
 /** Gán mặc định theo bảng cũ cho các loại agent có sẵn tên; agent chính (main) và mọi loại khác nhận dòng NGẪU NHIÊN (autoLine). */
 /** Từ điển có khóa từ bên ngoài (tên agent...): không kế thừa Object.prototype (constructor, __proto__...). */
@@ -174,6 +182,8 @@ export function splitKey(key: string): { agent: string; line: string } {
   const i = key.lastIndexOf('+'); return i < 0 ? { agent: key, line: 'bulbasaur' } : { agent: key.slice(0, i), line: key.slice(i + 1) };
 }
 export const agentLabel = (agent: string) => labeler(agent);
+/** Đường cong tiến hóa theo số dạng: level cần để lên dạng 2, dạng 3. 3 dạng: [16, 36]; 2 dạng: [26]; 1 dạng: không tiến hóa. */
+export const evolveLevelsFor = (nForms: number): number[] => (nForms >= 3 ? [...XP.evolveLevels] : nForms === 2 ? [XP.evolveLevelTwoForms] : []);
 export const isLine = (l: unknown): l is string => typeof l === 'string' && Object.hasOwn(LINES, l);
 /** Thông tin hiển thị cho một cặp: nhãn = tên agent, hình/kỹ năng/màu = dòng Pokémon đang gán. */
 export function entryOf(key: string): RosterEntry {
@@ -190,7 +200,8 @@ export const XP = {
   // Đường cong kiểu Pokémon: XP cần để lên level L (L >= 2) = ceil(L^3 / cubeDivisor); Lv1 = 0 XP.
   levelCap: 80,                   // trần level; tới trần hiện "MAX", XP dừng cộng
   cubeDivisor: 40,                // Lv10 = 25, Lv16 = 103, Lv36 = 1167, Lv80 = 12800
-  evolveLevels: [16, 36] as [number, number], // Lv16 -> dạng 2, Lv36 -> dạng 3
+  evolveLevels: [16, 36] as [number, number], // dòng 3 dạng: Lv16 -> dạng 2, Lv36 -> dạng 3
+  evolveLevelTwoForms: 26,        // dòng 2 dạng: một lần tiến hóa duy nhất ở Lv26; dòng 1 dạng không tiến hóa
 };
 
 // ---------------- Sát thương ----------------
@@ -226,8 +237,8 @@ export const COMBAT = {
   wipeBossHealFraction: 0.15,     // cả sân gục: boss hồi 15% maxHP một lần cho mỗi lần wipe; mọi con cùng đứng dậy sau faintDownMs
 };
 
-// Chỉ số base [HP, Def, SpDef] từng form (PokeAPI, tra cứu một lần bằng scripts/fetch-stats.mjs).
-export const BASE_STATS: Record<number, [number, number, number]> = {
+// Chỉ số base [HP, Def, SpDef] từng form (PokeAPI, scripts/fetch-stats.mjs). Của các dòng sinh ra nằm trong pool.generated.ts (GENERATED_STATS).
+const HAND_STATS: Record<number, [number, number, number]> = {
   1: [45, 49, 65], // bulbasaur
   2: [60, 63, 80], // ivysaur
   3: [80, 83, 100], // venusaur
@@ -253,6 +264,7 @@ export const BASE_STATS: Record<number, [number, number, number]> = {
   394: [64, 68, 76], // prinplup
   395: [84, 88, 101], // empoleon
 };
+export const BASE_STATS: Record<number, [number, number, number]> = { ...GENERATED_STATS, ...HAND_STATS };
 
 // ---------------- Boss ----------------
 export const BOSS = {

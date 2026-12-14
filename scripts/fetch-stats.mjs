@@ -1,12 +1,12 @@
-// Tra cứu một lần chỉ số base (HP, Def, SpDef) của 24 form từ PokeAPI, in ra đoạn TS để dán vào src/shared/config.ts.
-// Request chỉ chứa số dex, không có thông tin cá nhân.
-const DEX = [152,153,154,155,156,157,158,159,160,252,253,254,255,256,257,1,2,3,4,5,6,7,8,9,92,93,94,258,259,260,387,388,389,390,391,392,393,394,395];
-const rows = [];
-for (const d of DEX) {
-  const r = await fetch(`https://pokeapi.co/api/v2/pokemon/${d}`, { headers: { 'User-Agent': 'poke-agent-arena-stats-fetch' } });
-  if (!r.ok) throw new Error('HTTP ' + r.status + ' dex ' + d);
-  const j = await r.json();
-  const s = Object.fromEntries(j.stats.map((x) => [x.stat.name, x.base_stat]));
-  rows.push(`  ${d}: [${s.hp}, ${s.defense}, ${s['special-defense']}], // ${j.name}`);
-}
-console.log(rows.join('\n'));
+// In chỉ số base [HP, Def, SpDef] của các dạng trong bể Pokémon dưới dạng đoạn TS (cùng khuôn BASE_STATS trong src/shared/config.ts).
+// Nguồn: dữ liệu PokeAPI (xem pokeapi.mjs). Mặc định lấy mọi dex trong scripts/pool-dex.json; hoặc truyền số dex: node scripts/fetch-stats.mjs 1 4 7
+// (build-pool.mjs đã tự ghi chỉ số của các dòng sinh ra vào src/shared/pool.generated.ts; script này để tra cứu / đối chiếu.)
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, baseStats, loadData } from './pokeapi.mjs';
+
+const args = process.argv.slice(2).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+const DEX = args.length ? args : JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'pool-dex.json'), 'utf8')).dex;
+const data = await loadData();
+const name = Object.fromEntries(data.species.map((s) => [Number(s.id), s.identifier]));
+console.log(DEX.map((d) => { const [hp, df, sd] = baseStats(data, d); return `  ${d}: [${hp}, ${df}, ${sd}], // ${name[d]}`; }).join('\n'));

@@ -108,7 +108,7 @@ export class World {
     this.bindInput();
     window.addEventListener('resize', () => this.resize()); this.resize();
     document.addEventListener('visibilitychange', () => (document.hidden ? this.stop() : this.start()));
-    for (const e of Object.values(LINES)) this.lib.preload(e.forms[0].dex, ANIMS);
+    // sprite nạp theo nhu cầu khi con xuất hiện (bể có hàng trăm dòng: không nạp trước)
   }
 
   // ---------------- cảnh / chất lượng ----------------

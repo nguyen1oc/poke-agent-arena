@@ -65,7 +65,7 @@ export function playSfx(ctx: BaseAudioContext, out: AudioNode, id: SfxId, t: num
     default: T({ f0: 320, f1: 150, t, dur: 0.1, vol: 0.24 }); N({ t, dur: 0.07, vol: 0.12, type: 'bandpass', f0: 1500 }); return 0.15;
   }
 }
-export const sfxForElement = (el: string): SfxId => el === 'fire' ? 'atk:fire' : el === 'water' ? 'atk:water' : el === 'grass' ? 'atk:grass' : el === 'electric' ? 'atk:electric' : el === 'ice' ? 'atk:ice' : el === 'ghost' || el === 'psychic' ? 'atk:mystic' : el === 'ground' || el === 'rock' ? 'atk:earth' : 'atk:normal';
+export const sfxForElement = (el: string): SfxId => el === 'fire' ? 'atk:fire' : el === 'water' ? 'atk:water' : el === 'grass' ? 'atk:grass' : el === 'electric' ? 'atk:electric' : el === 'ice' ? 'atk:ice' : el === 'ghost' || el === 'psychic' ? 'atk:mystic' : el === 'ground' || el === 'rock' || el === 'bug' ? 'atk:earth' : 'atk:normal';
 
 // ---------------- nhạc nền: ba bản nguyên bản, mỗi bản là chuỗi ô nhịp lặp ----------------
 interface Theme { step: number; bars: number; roots: number[]; lead: number[][]; leadType: OscillatorType; leadVol: number; drums: 'rock' | 'four' | 'none'; arp?: boolean; thirds?: number[] }

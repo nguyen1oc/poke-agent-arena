@@ -55,6 +55,7 @@ const TYPE_ICON: Record<string, string[]> = {
   dragon: ['x...x', 'xx.xx', 'xxxxx', '.xxx.', '..x..'], fighting: ['xx.xx', 'xxxxx', 'xxxxx', '.xxx.', '.xxx.'], ghost: ['.xxx.', 'xxxxx', 'x.x.x', 'xxxxx', 'x.x.x'],
   dark: ['.xxx.', 'xx...', 'xx...', 'xx...', '.xxx.'], ground: ['.....', '..x..', '.xxx.', 'xxxxx', 'xxxxx'], rock: ['.xxx.', 'xxxxx', 'xxxxx', 'xxxxx', '.xxx.'],
   steel: ['.x.x.', 'xxxxx', '.xxx.', 'xxxxx', '.x.x.'], flying: ['x...x', 'xx.xx', '.xxx.', '..x..', '.....'], poison: ['.xxx.', 'x.x.x', 'xxxxx', '.x.x.', '.x.x.'], normal: ['.xxx.', 'xxxxx', 'xxxxx', 'xxxxx', '.xxx.'],
+  bug: ['x...x', '.x.x.', '.xxx.', 'xxxxx', '.xxx.'],
 };
 const typeCache = new Map<string, string>();
 export function typeIconURL(el: string): string {
