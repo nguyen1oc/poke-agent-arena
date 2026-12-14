@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { SERVER } from '../src/shared/config';
 import { spawn } from 'node:child_process';
 import { Backend } from './backend';
+import { loadSources } from './sources/registry';
 import { findBrowser } from './paths';
 import { createArenaServer } from './http';
 
@@ -13,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 let PORT = process.env.PORT === '0' ? 0 : Number(process.env.PORT) || SERVER.port; // PORT=0: cổng ngẫu nhiên (chế độ cửa sổ dự phòng)
 // Chế độ dev/test: server loopback. Ứng dụng thật chạy qua Electron (electron/main.ts).
-const backend = new Backend({ root: ROOT });
+const backend = new Backend({ root: ROOT, sources: await loadSources(ROOT, process.env) });
 const arena = backend.arena;
 const t0 = Date.now();
 if (!backend.start()) { console.error('[arena] ' + backend.lockMessage); process.exit(3); } // bản khác đang dùng file lưu: không lưu, không mở gì

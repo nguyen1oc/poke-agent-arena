@@ -2,6 +2,7 @@
 // kiểu của `en` buộc phải có đủ mọi khóa của `vi`, và tests/i18n.test.ts kiểm tra cả dấu {tham số}.
 // Tên Pokémon và tên kỹ năng giữ nguyên tiếng Anh.
 import { setAgentLabeler } from '../shared/config';
+import type { SourceInfo } from '../shared/types';
 
 export type Lang = 'vi' | 'en';
 
@@ -18,6 +19,8 @@ const vi = {
   'sess.all': 'Tất cả',
   'sess.item': 'Phiên {id}',
   'sess.empty': 'Chưa có phiên nào đang chạy. Khi Claude Code làm việc, các phiên sẽ hiện ở đây.',
+  'sess.source': '{src} · {id}',
+  'src.offline': 'Không đọc được dữ liệu của {name} (chưa có hoặc đang bận). Game thử lại tự động.',
   'qual.title': 'Chất lượng đồ họa',
   'qual.label': 'Đồ họa',
   'q.low': 'Thấp', 'q.low.d': 'Không phát sáng, ít hạt, ít đồ trang trí, nước đứng yên. Nhẹ nhất.',
@@ -112,6 +115,8 @@ const en: Record<Key, string> = {
   'sess.all': 'All',
   'sess.item': 'Session {id}',
   'sess.empty': 'No session is running yet. When Claude Code is working, its sessions appear here.',
+  'sess.source': '{src} · {id}',
+  'src.offline': 'Data from {name} is unavailable (missing or busy). The game retries automatically.',
   'qual.title': 'Graphics quality',
   'qual.label': 'Graphics',
   'q.low': 'Low', 'q.low.d': 'No glow, fewer particles, fewer props, still water. Lightest.',
@@ -200,7 +205,18 @@ export const t = (k: Key, p?: Record<string, string | number>): string => {
 export const locale = () => (cur === 'vi' ? 'vi-VN' : 'en-US');
 export const fmtN = (n: number) => Math.round(n).toLocaleString(locale());
 export const AGENT_IDS = ['main', 'coder', 'researcher', 'code-reviewer', 'data-auditor', 'ml-evaluator', 'quick-writer', 'web-fetch', 'general-purpose'] as const;
-setAgentLabeler((a) => ((AGENT_IDS as readonly string[]).includes(a) ? t(('agent.' + a) as Key) : a));
+/** Nguồn công việc ngoài Claude Code (từ snapshot): dùng để gắn nhãn agent "<id>:<tên>" và phiên "<tiền tố><6 hex>". */
+let srcInfo: SourceInfo[] = [];
+export const setSourceInfo = (s: SourceInfo[]) => { srcInfo = s; };
+export function sessionLabel(id: string): string {
+  const s = srcInfo.find((x) => x.sessionPrefix && id.length === x.sessionPrefix.length + 6 && id.startsWith(x.sessionPrefix) && /^[0-9a-f]{6}$/.test(id.slice(x.sessionPrefix.length)));
+  return s ? t('sess.source', { src: s.label, id: id.slice(s.sessionPrefix.length) }) : id;
+}
+setAgentLabeler((a) => {
+  if ((AGENT_IDS as readonly string[]).includes(a)) return t(('agent.' + a) as Key);
+  const m = /^([a-z0-9-]{1,20}):([A-Za-z0-9 ._-]{1,40})$/.exec(a), s = m && srcInfo.find((x) => x.id === m[1]);
+  return s ? s.label + ' · ' + m![2] : a;
+});
 
 /** Áp dụng chữ tĩnh trong index.html (data-i18n / data-i18n-title / data-i18n-aria), <html lang> và tiêu đề cửa sổ. */
 export function applyStatic(root: ParentNode = document) {

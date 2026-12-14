@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Backend } from '../server/backend';
+import { loadSources } from '../server/sources/registry';
 import { staticPath } from '../server/static';
 import { musicDir, userMusicRoute } from '../server/usermusic';
 
@@ -53,14 +54,14 @@ const lock = app.requestSingleInstanceLock();
 if (!lock) { app.quit(); }
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     // chặn mọi yêu cầu ngoài app:// (không có nội dung từ xa), mọi quyền đều bị từ chối
     session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
     session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(app|data|blob):/i.test(d.url) }));
     protocol.handle('app', (req) => (new URL(req.url).host === 'arena' ? serveFile(req.url) : new Response('forbidden', { status: 403 })));
     void net; void pathToFileURL;
 
-    backend = new Backend({ root: ROOT });
+    backend = new Backend({ root: ROOT, sources: await loadSources(ROOT, process.env) });
     if (!backend.start()) { // bản khác đang dùng file lưu: báo bằng tiếng Việt, thoát, không lưu, không mở cửa sổ
       dialog.showErrorBox('Poke Agent Arena', backend.lockMessage); backend = null; app.exit(3); return;
     }

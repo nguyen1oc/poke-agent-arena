@@ -72,12 +72,15 @@ export class Hud {
 
   /** Danh sách phiên: nhãn thân thiện (không có nội dung riêng tư), chấm hoạt động, số sinh vật; cập nhật trực tiếp mà giữ nguyên lựa chọn. */
   private lastSessions: [{ id: string; label: string; active?: boolean; count?: number }[], string, number] = [[], '', 0]; private lastBoss: BossState | null = null;
+  private offlineSrc = '';
+  /** Trạng thái nguồn ngoài: nguồn nào tắt/khóa thì ghi chú trong bảng Phiên. */
+  setSources(src: { label: string; online: boolean }[]) { const off = src.filter((s) => !s.online).map((s) => s.label).join(', '); if (off !== this.offlineSrc) { this.offlineSrc = off; this.setSessions(...this.lastSessions); } }
   setSessions(list: { id: string; label: string; active?: boolean; count?: number }[], current: string, total = 0) {
     this.lastSessions = [list, current, total];
     const rows: Row[] = [{ value: '', label: t('sess.all'), meta: total ? String(total) : '' }, ...list.map((s): Row => ({ value: s.id, label: t('sess.item', { id: s.label }), dot: s.active ? 'on' : 'idle', meta: s.count !== undefined ? String(s.count) : '' }))];
     const cur = list.find((s) => s.id === current);
     document.querySelector('#sessBtn .tv')!.textContent = cur ? cur.label : t('sess.all');
-    this.sessPop.setRows(rows, current, list.length ? '' : t('sess.empty'));
+    this.sessPop.setRows(rows, current, [list.length ? '' : t('sess.empty'), this.offlineSrc ? t('src.offline', { name: this.offlineSrc }) : ''].filter(Boolean).join(' '));
   }
 
   setBoss(b: BossState, instant = false) {

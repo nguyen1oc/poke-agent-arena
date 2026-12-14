@@ -14,7 +14,7 @@ import { HpBarView } from './hpbar';
 import { DEATH, DRIP, REPLAY } from '../shared/config';
 import { PX, SpriteActor, SpriteLib } from './sprites';
 import { Vfx } from './vfx';
-import { fmtN, t } from './i18n';
+import { fmtN, sessionLabel, setSourceInfo, t } from './i18n';
 import { sfxForElement, type AudioEngine, type SfxId } from './audio';
 
 // Đội hình: các hàng cung tròn quanh phía người xem, hàng trong gần boss nhất. Không giới hạn số lượng (hàng xa dần, so le nhau).
@@ -659,7 +659,7 @@ export class World {
     return [...this.sessions].filter((id) => id).map((id) => {
       const mine = [...this.creatures.values()].filter((c) => !c.main && c.session === id);
       const active = mine.some((c) => !c.resting && now - c.lastActive < 30) || (this.sessions.size === 1 && !!main && !main.resting && now - main.lastActive < 30);
-      return { id, label: id, active, count: mine.length + 1 };
+      return { id, label: sessionLabel(id), active, count: mine.length + 1 };
     });
   }
   private pushSessions() { this.hud.setSessions(this.sessionList(), this.filter, this.creatures.size); }
@@ -676,6 +676,7 @@ export class World {
     for (const ci of ev.creatures as CreatureInfo[]) { const c = this.summon(ci, false, true); c.resting = ci.resting; c.frac = ci.frac; c.fainted = ci.fainted; c.hpSnap = true; c.downUntil = ci.fainted && ci.downMs ? performance.now() / 1000 + ci.downMs / 1000 : 0; }
     this.hud.snapBars();
     for (const s of ev.sessions) this.sessions.add(s);
+    setSourceInfo(ev.sources ?? []); this.hud.setSources(ev.sources ?? []);
     this.pushSessions();
     if (ev.replay) { this.replaying = true; this.hud.replayStart(ev.replay.from, ev.replay.to, ev.replay.speed, ev.replay.frac); } // cửa sổ mở/tải lại giữa lúc chiếu: chỉ hiện tiến độ, không chiếu lần hai
     this.onMeta('snapshot');

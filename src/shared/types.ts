@@ -29,10 +29,11 @@ export interface CreatureInfo { id: string; session: string; key: string; main: 
 export type HitKind = 'hit' | 'charge' | 'laststand' | 'release' | 'drip';
 export interface AttackHit { id: string; lossFrac: number; frac: number; fainted: boolean; xpLoss?: number; downMs?: number }
 
+export interface SourceInfo { id: string; label: string; sessionPrefix: string; online: boolean }
 /** Sự kiện gửi tới trình duyệt. */
 export type GameEvent =
   | { t: 'assign'; agent: string; line: string; key: string; info: XpInfo; auto: boolean }
-  | { t: 'snapshot'; started: boolean; assign: Record<string, string>; boss: BossState; xp: XpInfo[]; creatures: CreatureInfo[]; sessions: string[]; demo?: boolean; notice?: NoticePart[]; replay?: { from: number; to: number; frac: number; speed: number } }
+  | { t: 'snapshot'; started: boolean; assign: Record<string, string>; boss: BossState; xp: XpInfo[]; creatures: CreatureInfo[]; sessions: string[]; demo?: boolean; notice?: NoticePart[]; /** Nguồn công việc ngoài Claude Code: chỉ id, nhãn, tiền tố phiên, online. */ sources?: SourceInfo[]; replay?: { from: number; to: number; frac: number; speed: number } }
   | { t: 'summon'; id: string; session: string; key: string; main: boolean; resumed: boolean; frac?: number; pending?: boolean; agent?: string; pendingMs?: number }
   | { t: 'resolve'; agent: string; line: string; key: string; ids: string[]; auto: boolean; info: XpInfo }
   | { t: 'leave'; id: string }

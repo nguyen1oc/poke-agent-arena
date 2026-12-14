@@ -13,6 +13,7 @@ import { openRegular, readHead } from './safefs';
 import { LineReader, MergedLines, scanPending, tailOf, type RLine } from './replaysource';
 import { acquireLock, loadState, saveState, type Lock, type StateFile } from './statefile';
 import type { Activity, GameEvent, NoticePart } from '../src/shared/types';
+import type { Source, SourceItem } from './sources/types';
 import { parseLine, parseTs, type FileCtx } from './parser';
 
 interface FileState extends FileCtx {
@@ -29,10 +30,12 @@ const META_MAX = 4096; // .meta.json chỉ có vài chục byte; đọc tối đ
 const MAX_CHUNK = 16 * 1024 * 1024;
 const LINE_RE = /"type"\s*:\s*"(assistant|user|system)"/;
 
-export interface ArenaOpts { dir: string; stateFile: string; now?: () => number; autoStart?: boolean; claudeDir?: string; /** Chiếu lại phần việc lúc game đóng (mặc định tắt: bắt kịp im lặng). */ replay?: boolean; replayCfg?: typeof REPLAY }
+export interface ArenaOpts { sources?: Source[]; dir: string; stateFile: string; now?: () => number; autoStart?: boolean; claudeDir?: string; /** Chiếu lại phần việc lúc game đóng (mặc định tắt: bắt kịp im lặng). */ replay?: boolean; replayCfg?: typeof REPLAY }
 export interface AgentInfo { id: string; label: string; source: 'main' | 'user' | 'plugin' | 'project' | 'builtin' | 'seen'; model: string | null; used: boolean; line: string | null; collapsed: boolean }
 
 export class Arena {
+  private sources: Source[] = [];
+  private srcStatus = '';
   game!: Game;
   private files = new Map<string, FileState>();
   private sess = new Map<string, SessState>();
@@ -89,6 +92,8 @@ export class Arena {
     this.game.clock = this.now; this.usageSaved = saved?.usage ?? {};
     this.detected = detectAgents({ claudeDir: this.opts.claudeDir, transcriptDir: this.opts.dir });
     this.offsets = saved?.offsets ?? {};
+    this.sources = this.opts.sources ?? [];
+    for (const src of this.sources) src.load(this.offsets);
     this.discover(false);
     if (this.game.legacyD) this.reseedFromHistory();
     // Đọc main trước (để có danh sách prompt), rồi subagent. Không phát hiệu ứng.
@@ -116,6 +121,7 @@ export class Arena {
     this.ready = true;
     this.save(true);
     if (plan) this.beginReplay(plan);
+    for (const src of this.sources) src.start();
   }
 
   /** State cũ (D theo prompt): đọc lại lịch sử CHỈ ĐỌC vào một Game tạm để lấy M theo công thức mới. Không đụng offsets/XP/boss thật ngoài hpMax (giữ phần trăm). */
@@ -365,9 +371,51 @@ export class Arena {
     return true;
   }
 
+  // ---------- nguồn ngoài (công cụ lập trình khác) ----------
+  /** Lấy sự kiện từ các nguồn: phần cũ nhiều -> chiếu lại (trộn theo thời gian); còn lại áp ngay. Chỉ việc sau mốc bắt đầu mới tính. */
+  private drainSources(t: number) {
+    let items: SourceItem[] = [];
+    for (const src of this.sources) items.push(...src.take());
+    const sig = this.sources.map((x) => x.id + x.status()).join(',');
+    if (sig !== this.srcStatus) { this.srcStatus = sig; this.emit([this.snapshot()]); }
+    if (!items.length) return;
+    items = items.sort((a, b) => a.ts - b.ts);
+    const startTs = this.game.startTs;
+    for (const it of items) { if (!it.key.endsWith(':none')) this.offsets[it.key] = Math.max(this.offsets[it.key] ?? 0, it.ts); }
+    this.game.dirty = true;
+    if (startTs === null) return; // chưa bắt đầu: bỏ qua phần việc trước mốc bắt đầu
+    const cfg = this.opts.replayCfg ?? REPLAY;
+    const work = items.filter((i) => i.ts >= startTs).reduce((a, i) => a + i.weight, 0);
+    const old = items.find((i) => i.ts >= startTs && i.weight > 0 && t - i.ts > 60000);
+    if (this.opts.replay && old && work >= cfg.minWork) { this.beginSourceReplay(items.filter((i) => i.ts >= startTs || i.weight === 0)); return; }
+    const out: GameEvent[] = [];
+    for (const it of items) {
+      const a = it.act; if (a.k === 'agentStart') this.seenTypes.add(agentKey(a.agentType));
+      out.push(...this.game.ingest(a, !('ts' in a) || a.ts >= startTs));
+    }
+    this.emit(out);
+  }
+  private beginSourceReplay(items: SourceItem[]) {
+    const startTs = this.game.startTs ?? 0; const real = items.filter((i) => i.weight > 0);
+    const from = Math.min(...real.map((i) => i.ts)), to = Math.max(...real.map((i) => i.ts)), work = real.reduce((a, i) => a + i.weight, 0);
+    let idx = 0;
+    const engine = new ReplayEngine({
+      game: this.game, from, to, work, cfg: this.opts.replayCfg,
+      source: { next: () => { const it = items[idx++]; if (!it) return null; return { ts: it.ts, weight: it.weight, apply: () => {
+        const a = it.act; if (a.k === 'agentStart') this.seenTypes.add(agentKey(a.agentType));
+        this.game.dirty = true; return this.game.ingest(a, !('ts' in a) || a.ts >= startTs);
+      } }; } },
+      send: (e) => this.emit(e), onApplied: () => this.save(),
+      finalize: () => this.finalizeReplay(),
+      onDone: () => { this.rp = null; this.save(true); const ask = this.game.unassignedTypes(); if (ask.length) this.emit([{ t: 'replayAsk', agents: ask }]); },
+    });
+    this.rp = { engine, merged: new MergedLines<RSrc>([]), srcs: [], alive: new Set(), prelude: [], from, to };
+  }
+
   // ---------- vòng lặp ----------
   poll(): void {
-    if (!this.ready || this.rp) return; // đang chiếu lại: sự kiện trực tiếp chờ trong file, sẽ được đọc ngay sau đó theo đúng thứ tự
+    if (!this.ready) return;
+    if (this.rp) return; // đang chiếu lại: sự kiện trực tiếp chờ trong file, sẽ được đọc ngay sau đó theo đúng thứ tự
     const t = this.now();
     if (this.cycle++ % 4 === 0) this.discover(true);
     for (const f of this.files.values()) {
@@ -390,6 +438,7 @@ export class Arena {
       else if (!s.rested && t - s.lastAt > SERVER.turnIdleMs) { s.rested = true; idle.push({ k: 'sessionRest', session }); }
     }
     this.dispatch(idle, true);
+    this.drainSources(t);
     this.emit(this.game.tick(t)); // hết hạn chọn -> tự chọn
     this.save();
   }
@@ -402,6 +451,7 @@ export class Arena {
     this.rp = null; // tiến độ đã được ghi nhất quán sau từng dòng; save(true) bên dưới lưu đúng trạng thái hiện tại
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    for (const src of this.sources) src.stop();
     if (this.ready) this.save(true);
     this.lock?.release(); this.lock = null;
   }
@@ -409,6 +459,7 @@ export class Arena {
   fast() { if (this.ready) this.emit(this.game.tick(this.now())); }
   snapshot(): GameEvent {
     const s = this.game.snapshot(); if (this.notice && s.t === 'snapshot') s.notice = this.notice;
+    if (s.t === 'snapshot' && this.sources.length) s.sources = this.sources.map((x) => ({ id: x.id, label: x.label, sessionPrefix: x.sessionPrefix, online: x.status() === 'online' }));
     if (this.rp && s.t === 'snapshot') s.replay = { from: this.rp.from, to: this.rp.to, frac: this.rp.engine.frac, speed: this.rp.engine.speed };
     return s;
   }

@@ -52,3 +52,6 @@ docs/images/*
 docs/logo/*
 !docs/logo/*.svg
 !docs/logo/*.png
+
+# Local source adapters (machine-specific, not shared)
+server/sources/local/

@@ -7,8 +7,9 @@ import type { GameEvent } from '../src/shared/types';
 import { Arena } from './arena';
 import { parseCmd } from './api';
 import { defaultClaudeDir } from './paths';
+import type { Source } from './sources/types';
 
-export interface BackendOpts { root: string; env?: Record<string, string | undefined> }
+export interface BackendOpts { root: string; env?: Record<string, string | undefined>; /** Nguồn công việc thêm vào (ngoài Claude Code), thường từ loadSources(). */ sources?: Source[] }
 const expand = (root: string, p: string) => (p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : path.resolve(root, p));
 
 export class Backend {
@@ -21,7 +22,7 @@ export class Backend {
     const claude = defaultClaudeDir(o.root, env);
     const dir = env.ARENA_TRANSCRIPT_DIR ? expand(o.root, env.ARENA_TRANSCRIPT_DIR) : path.join(claude, 'projects');
     const stateFile = expand(o.root, env.ARENA_STATE_FILE || SERVER.stateFile);
-    this.arena = new Arena({ dir, stateFile, claudeDir: claude, autoStart: env.ARENA_AUTOSTART === '1', replay: env.ARENA_REPLAY !== '0' });
+    this.arena = new Arena({ sources: o.sources ?? [], dir, stateFile, claudeDir: claude, autoStart: env.ARENA_AUTOSTART === '1', replay: env.ARENA_REPLAY !== '0' });
   }
   lockMessage = '';
   /** false = bản khác đang chạy trên cùng file lưu (không đọc, không lưu, không mở gì). */
