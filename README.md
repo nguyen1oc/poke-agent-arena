@@ -205,6 +205,9 @@ The game relies on Claude Code's internal history format, so a Claude Code updat
 
 ### 2026-12-14
 - **Work sources:** the transcript reader now sits behind a generic source interface, so other coding agents can be added next to Claude Code. See "Work sources".
+- **Random Pokémon for every agent:** every agent, the main agent included, gets a random Pokémon from the start, kept the same for each agent type afterwards. There is no pick prompt, no waiting and no limit on subagents. XP from catch-up work counts at once, old held XP moves into the assigned Pokémon, and a choice made with the **Pokémon** button is kept and never re-randomised. The Poké Ball capsule no longer appears.
+- **Bigger pool:** every Gen 1-4 evolution family is now in the pool, 229 lines in all (legendaries and mythicals stay bosses only). A line has 1-3 forms: 3 forms evolve at Lv16 and Lv36, 2 forms evolve once at Lv26, single forms do not evolve. Branching families are split into separate lines, moves come from real Gen 4 Platinum level-up learnsets, new Bug type, sprites load on demand, Johto and Hoenn starter base stats are now real.
+- **Picker:** the Pokémon picker has a name search, generation and type filters, and a scrollable grid with thin, transparent scrollbars.
 
 ### 2026-12-11 (second update)
 - **English and Vietnamese:** a **VI | EN** button in the toolbar and in the Pokémon picker; it switches instantly, is remembered, and defaults to your system language. Every visible text, number and date format, the window title, the `lang` attribute, server notices (sent as codes, not sentences), the launcher and the terminal messages follow the language. A test checks that both dictionaries match and that no Vietnamese text is left in the interface code.

@@ -205,6 +205,9 @@ Game dựa vào định dạng lịch sử nội bộ của Claude Code, nên m�
 
 ### 2026-12-14
 - **Nguồn công việc:** bộ đọc transcript nay nằm sau một giao diện nguồn chung, nên có thể thêm công cụ lập trình khác bên cạnh Claude Code. Xem mục "Nguồn công việc".
+- **Pokémon ngẫu nhiên cho mọi agent:** mọi agent, kể cả agent chính, được gán một Pokémon ngẫu nhiên ngay từ đầu, và mỗi loại agent giữ nguyên Pokémon đó về sau. Không còn hộp chọn, không chờ và không giới hạn số subagent. XP từ phần việc bắt kịp được cộng ngay, XP cũ đang giữ được chuyển vào Pokémon đã gán, và lựa chọn đổi bằng nút **Pokémon** được giữ nguyên, không bị random lại. Viên Poké Ball không còn xuất hiện.
+- **Bể Pokémon lớn hơn:** mọi họ tiến hóa Gen 1-4 nay đều có trong bể, tổng 229 dòng (huyền thoại và thần thoại chỉ là boss). Mỗi dòng 1-3 dạng: 3 dạng tiến hóa ở Lv16 và Lv36, 2 dạng tiến hóa một lần ở Lv26, dạng đơn không tiến hóa. Họ có nhánh được tách thành dòng riêng, đòn lấy từ learnset level-up Gen 4 Platinum thật, thêm hệ Bug, sprite tải khi cần, chỉ số starter Johto và Hoenn nay là số thật.
+- **Hộp chọn Pokémon:** có ô tìm theo tên, bộ lọc theo thế hệ và hệ, lưới cuộn được với thanh cuộn mỏng, trong suốt.
 
 ### 2026-12-11 (cập nhật thứ hai)
 - **Tiếng Việt và tiếng Anh:** nút **VI | EN** trên thanh công cụ và trong hộp chọn Pokémon; đổi ngay, được ghi nhớ, mặc định theo ngôn ngữ hệ thống. Mọi chữ hiển thị, định dạng số và ngày, tiêu đề cửa sổ, thuộc tính `lang`, thông báo từ server (gửi mã chứ không gửi câu), launcher và thông báo terminal đều theo ngôn ngữ. Có test kiểm tra hai từ điển khớp nhau và không còn chữ tiếng Việt nằm ngoài từ điển trong mã giao diện.
