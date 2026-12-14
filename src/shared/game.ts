@@ -90,20 +90,26 @@ export class Game {
     this.rng = rng;
     this.combat = new Combat(host, rng);
     if (saved?.assign) for (const [a, l] of Object.entries(saved.assign)) if (isLine(l) && /^[^+]{1,60}$/.test(a)) this.assign[a] = l;
-    if (!this.assign[MAIN_AGENT]) this.assign[MAIN_AGENT] = DEFAULT_ASSIGN.main;
-    // main luôn có mặt trên sân (kể cả khi rảnh / chưa có phiên nào)
-    const mk = pairKey(MAIN_AGENT, this.assign[MAIN_AGENT]);
-    this.creatures.set(MAIN_ID, { id: MAIN_ID, session: '', key: mk, main: true, resting: true });
-    this.combat.add(MAIN_ID, mk, '', true);
     this.startTs = saved ? (saved.startTs ?? null) : now;
+    // main luôn có mặt trên sân (kể cả khi rảnh / chưa có phiên nào). Chưa có gán thì nhận Pokémon ngẫu nhiên như mọi agent (autoLine, băm cố định
+    // theo loại + mốc bắt đầu, nên chiếu lại / tua nhanh / mở lại cho cùng kết quả); đã có gán (kể cả người dùng tự chọn) thì giữ nguyên.
+    // Gọi SAU khi nạp XP (autoLine ưu tiên dòng đã nuôi) và TRƯỚC mọi gán khác của state cũ (để chúng tránh dòng của main).
+    const initMain = () => {
+      if (!this.assign[MAIN_AGENT]) { this.assign[MAIN_AGENT] = this.autoLine(MAIN_AGENT); this.dirty = true; }
+      const mk = pairKey(MAIN_AGENT, this.assign[MAIN_AGENT]);
+      this.creatures.set(MAIN_ID, { id: MAIN_ID, session: '', key: mk, main: true, resting: true });
+      this.combat.add(MAIN_ID, mk, '', true);
+    };
+    if (!saved) initMain();
     if (saved) {
       for (const [k0, v] of Object.entries(saved.xp ?? {})) {
         if (!Number.isFinite(v)) continue;
         // định dạng cũ: key theo vai trò -> cặp (vai trò, dòng mặc định)
-        const k = k0.includes('+') ? k0 : pairKey(k0 === 'other' ? 'general-purpose' : k0, DEFAULT_ASSIGN[k0] ?? 'bulbasaur');
+        const k = k0.includes('+') ? k0 : pairKey(k0 === 'other' ? 'general-purpose' : k0, DEFAULT_ASSIGN[k0] ?? (k0 === MAIN_AGENT ? 'charmander' : 'bulbasaur'));
         const { line } = splitKey(k); if (!isLine(line)) continue;
         this.xp[k] = clampXp((this.xp[k] ?? 0) + v);
       }
+      initMain();
       this.boss = saved.boss ? { ...saved.boss, armorNeed: 0 } : null;
       this.legacyD = saved.dv !== BOSS.dVersion;
       this.log = this.legacyD ? [] : (saved.recentD ?? []).filter(Number.isFinite).map((D) => ({ session: '', ts: 0, T: 0, D }));
@@ -183,7 +189,7 @@ export class Game {
   }
   /** Các dòng đang có người dùng trên sân: main và mọi subagent, trừ `exceptK`. */
   usedLines(exceptK?: string): Set<string> {
-    const u = new Set<string>([this.assign[MAIN_AGENT]]);
+    const u = new Set<string>(); if (this.assign[MAIN_AGENT]) u.add(this.assign[MAIN_AGENT]);
     for (const [k, l] of this.live) if (k !== exceptK) u.add(l.line);
     return u;
   }

@@ -14,7 +14,7 @@ const xp = (g: Game, k: string) => g.xp[k] ?? 0;
 
 describe('gán Pokémon cho agent: XP theo cặp', () => {
   it('đổi, đổi lại: cặp cũ giữ XP, cặp mới bắt đầu từ 0, quay lại thì khôi phục', () => {
-    const g = new Game(null, 0);
+    const g = new Game(null, 0); g.setAssign('main', 'charmander');
     prompt(g, 1); prompt(g, 2);
     expect(xp(g, 'main+charmander')).toBe(2);
     g.setAssign('main', 'cyndaquil');
@@ -49,7 +49,7 @@ describe('gán Pokémon cho agent: XP theo cặp', () => {
     expect(xp(g, 'coder+totodile')).toBeGreaterThanOrEqual(5); // +5 khi gọi, vào cặp đang gán
   });
   it('khởi động lại giữ gán và XP; không đếm đôi', () => {
-    const g = new Game(null, 0); g.setAssign('coder', DEFAULT_ASSIGN.coder);
+    const g = new Game(null, 0); g.setAssign('coder', DEFAULT_ASSIGN.coder); g.setAssign('main', 'charmander');
     prompt(g, 1); g.setAssign('main', 'treecko'); prompt(g, 2); g.setAssign('main', 'charmander');
     const saved = JSON.parse(JSON.stringify(g.serialize()));
     const h = new Game(saved, null);
@@ -63,7 +63,7 @@ describe('gán Pokémon cho agent: XP theo cặp', () => {
     expect(xp(h, 'main+charmander')).toBe(3); expect(xp(h, 'coder+chimchar')).toBe(2); expect(xp(h, 'general-purpose+bulbasaur')).toBe(1);
   });
   it('chưa bấm Bắt đầu thì không tính gì; sau đó chỉ tính sự kiện từ mốc bắt đầu', () => {
-    const g = new Game(null, null);
+    const g = new Game(null, null); g.setAssign('main', 'charmander');
     prompt(g, 10); expect(xp(g, 'main+charmander')).toBe(0); expect(g.started).toBe(false);
     g.begin(100); g.begin(999); expect(g.startTs).toBe(100);
     prompt(g, 50); expect(xp(g, 'main+charmander')).toBe(0);
@@ -128,7 +128,7 @@ describe('Arena: phát hiện agent và bắt đầu', () => {
   });
   it('Bắt đầu đặt mốc, lưu vào state; trước đó prompt không tính XP; agent lạ khi chạy tự được thêm', () => {
     const dir = tmpDir(); const st = path.join(tmpDir(), 's.json'); let clock = Date.now();
-    const a = new Arena({ dir, stateFile: st, claudeDir: tmpDir(), now: () => clock }); a.init();
+    const a = new Arena({ dir, stateFile: st, claudeDir: tmpDir(), now: () => clock }); a.init(); a.game.setAssign('main', 'charmander');
     const t0 = clock;
     writeMain(dir, 'bbbbbbbb-2222', [userLine(t0 + 1, 'typed')]); clock += 1000; a.poll();
     expect(a.game.xp['main+charmander'] ?? 0).toBe(0);

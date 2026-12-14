@@ -11,6 +11,7 @@ const kinds = (evs: GameEvent[], t: string) => evs.filter((e) => e.t === t) as a
 function mk(saved: SavedGame | null = null) {
   const clock = { t: 1_000_000 };
   const g = new Game(saved, saved ? null : 0, seededRng(7)); g.clock = () => clock.t;
+  if (!saved) g.setAssign('main', 'charmander'); // main nhận Pokémon ngẫu nhiên; các test này cần dòng cố định
   g.ingest(act({ k: 'prompt' }), true);
   return { g, clock, adv: (ms: number) => { clock.t += ms; return g.tick(clock.t); } };
 }
@@ -191,7 +192,7 @@ describe('Arena: nâng cấp state cũ (D theo prompt) lên D theo message', () 
     const { Arena } = await import('../server/arena'); const { asstLine, tmpDir, userLine, writeMain } = await import('./helpers');
     const dir = tmpDir(), st = path.join(tmpDir(), 's.json'); const t = Date.now() - 3_600_000;
     writeMain(dir, 'aaaaaaaa-1111', [userLine(t, 'typed'), asstLine(t + 1, 'm1', { output_tokens: 1000 }), asstLine(t + 2, 'm2', { output_tokens: 1000 }), userLine(t + 3, 'typed'), asstLine(t + 4, 'm3', { output_tokens: 4000 })]);
-    const a = new Arena({ autoStart: true, dir, stateFile: st }); a.init(); a.game.boss!.hp = a.game.boss!.hpMax * 0.4; a.game.boss!.promptsOnBoss = 7; a.game.xp['main+charmander'] = 12; a.stop();
+    const a = new Arena({ autoStart: true, dir, stateFile: st }); a.init(); a.game.setAssign('main', 'charmander'); a.game.boss!.hp = a.game.boss!.hpMax * 0.4; a.game.boss!.promptsOnBoss = 7; a.game.xp['main+charmander'] = 12; a.stop();
     const j = JSON.parse(fs.readFileSync(st, 'utf8')); // làm giả state phiên bản cũ
     delete j.game.dv; j.game.recentD = [172, 172, 172]; fs.writeFileSync(st, JSON.stringify(j));
     const off = JSON.stringify(j.offsets);

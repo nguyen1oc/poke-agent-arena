@@ -90,9 +90,9 @@ describe('gán Pokémon ngẫu nhiên ngay từ đầu (không hỏi, không gi�
     expect(['gastly', 'mudkip']).toContain(picks(0.5));
     // chưa nuôi gì: ưu tiên dòng chưa ai dùng
     const h = mkGame(() => 0).g; // rng=0 -> phần tử đầu của nhóm "chưa dùng"
-    expect(Object.values(h.assign)).toContain('charmander');
-    expect(h.pickLine('x-agent')).not.toBe('charmander');
-    const h2 = mkGame(() => 0.9999).g; expect(h2.pickLine('x-agent')).not.toBe('charmander');
+    expect(h.assign.main).toBeTruthy();
+    expect(h.pickLine('x-agent')).not.toBe(h.assign.main);
+    const h2 = mkGame(() => 0.9999).g; expect(h2.pickLine('x-agent')).not.toBe(h2.assign.main);
   });
   it('khởi động lại: gán được giữ', () => {
     const { g } = mkGame(); start(g, 1, 'coder'); start(g, 2, 'researcher'); g.setAssign('researcher', 'chikorita');

@@ -156,11 +156,11 @@ export const LINE_ORDER = ['charmander', 'chimchar', 'gastly', 'mudkip', 'turtwi
 /** Thứ tự ưu tiên khi cần gán dòng "chưa dùng" cho agent mới. */
 export const LINE_SPARE_ORDER = ['bulbasaur', 'chikorita', 'cyndaquil', 'totodile', 'treecko', 'torchic', 'gastly', 'squirtle', 'piplup', 'mudkip', 'turtwig', 'chimchar', 'charmander'];
 export const MAIN_AGENT = 'main';
-/** Gán mặc định theo bảng cũ; các agent còn lại nhận dòng chưa dùng. */
+/** Gán mặc định theo bảng cũ cho các loại agent có sẵn tên; agent chính (main) và mọi loại khác nhận dòng NGẪU NHIÊN (autoLine). */
 /** Từ điển có khóa từ bên ngoài (tên agent...): không kế thừa Object.prototype (constructor, __proto__...). */
 export const dict = <T extends object>(o: T): T => Object.assign(Object.create(null), o);
 export const DEFAULT_ASSIGN: Record<string, string> = dict({
-  main: 'charmander', coder: 'chimchar', researcher: 'gastly', 'code-reviewer': 'mudkip', 'data-auditor': 'turtwig', 'ml-evaluator': 'squirtle', 'quick-writer': 'piplup',
+  coder: 'chimchar', researcher: 'gastly', 'code-reviewer': 'mudkip', 'data-auditor': 'turtwig', 'ml-evaluator': 'squirtle', 'quick-writer': 'piplup',
 });
 /** Tên hiển thị của agent do giao diện đăng ký (song ngữ); mặc định trả nguyên id. */
 let labeler: (agent: string) => string = (a) => a;
