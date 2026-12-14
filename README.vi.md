@@ -158,6 +158,16 @@ Pokémon, kỹ năng, boss, màu sắc và mọi con số nằm trong [`src/shar
 |---|---|---|
 | `ARENA_CLAUDE_DIR` | `CLAUDE_CONFIG_DIR` nếu có, không thì `~/.claude` | Thư mục dữ liệu Claude Code |
 | `ARENA_STATE_FILE` | `data/state.json` | File lưu tiến độ |
+| `ARENA_SOURCES` | tự phát hiện | Nguồn công việc thêm vào, phân cách bằng dấu phẩy (xem bên dưới). Không đặt: nguồn nào phát hiện được sẽ tự bật. Có đặt: chỉ các nguồn được liệt kê (chỉ `claude` nghĩa là không thêm nguồn nào; Claude Code luôn được đọc) |
+
+### Nguồn công việc
+
+Game đọc công việc qua các *nguồn* dùng chung một giao diện nhỏ (`server/sources/types.ts`). Transcript Claude Code có sẵn và không đổi. Các công cụ lập trình khác có thể thêm vào làm nguồn: nguồn chỉ báo id, tên agent, thời gian, số token và kết quả tool (không bao giờ có nội dung tin nhắn, lệnh hay đường dẫn), game xử lý như việc của Claude Code.
+
+- Agent của nguồn có tên `<id nguồn>:<tên>` và hiện kèm nhãn của nguồn (ví dụ "Nhãn · tester"); cùng luật xuất hiện, không trùng Pokémon, XP và Charge như subagent của Claude. Token là sát thương, tin nhắn người dùng là prompt.
+- Chỉ việc sau lần **Bắt đầu** đầu tiên mới tính. Tiến độ lưu riêng cho từng nguồn nên khởi động lại không đếm hai lần; việc làm lúc game đóng được chiếu lại, trộn theo thời gian.
+- Nếu không đọc được một nguồn, bảng Phiên sẽ báo và game thử lại; không bao giờ sập.
+- Bộ điều hợp riêng của từng máy đặt trong `server/sources/local/` (git bỏ qua). Mỗi file xuất `source: SourceFactory`; bản desktop cũng đóng gói chúng.
 
 Nếu Claude Code chạy trong WSL còn game chạy trên Windows, tạo `arena.config.json` ở thư mục game:
 
@@ -192,6 +202,9 @@ Bản web (`npm run dev`, cửa sổ dự phòng) bảo vệ kênh dữ liệu v
 Game dựa vào định dạng lịch sử nội bộ của Claude Code, nên một bản cập nhật Claude Code có thể làm hỏng phần đọc dữ liệu.
 
 ## Changelog
+
+### 2026-12-14
+- **Nguồn công việc:** bộ đọc transcript nay nằm sau một giao diện nguồn chung, nên có thể thêm công cụ lập trình khác bên cạnh Claude Code. Xem mục "Nguồn công việc".
 
 ### 2026-12-11 (cập nhật thứ hai)
 - **Tiếng Việt và tiếng Anh:** nút **VI | EN** trên thanh công cụ và trong hộp chọn Pokémon; đổi ngay, được ghi nhớ, mặc định theo ngôn ngữ hệ thống. Mọi chữ hiển thị, định dạng số và ngày, tiêu đề cửa sổ, thuộc tính `lang`, thông báo từ server (gửi mã chứ không gửi câu), launcher và thông báo terminal đều theo ngôn ngữ. Có test kiểm tra hai từ điển khớp nhau và không còn chữ tiếng Việt nằm ngoài từ điển trong mã giao diện.

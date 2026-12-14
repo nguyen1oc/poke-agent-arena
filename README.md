@@ -158,6 +158,16 @@ Pokémon, skills, bosses, colours and every number live in [`src/shared/config.t
 |---|---|---|
 | `ARENA_CLAUDE_DIR` | `CLAUDE_CONFIG_DIR` if set, otherwise `~/.claude` | Claude Code data folder |
 | `ARENA_STATE_FILE` | `data/state.json` | Progress file |
+| `ARENA_SOURCES` | auto-detect | Extra work sources, comma separated (see below). Unset: every source that is detected is switched on. Set: only the listed ones (`claude` alone means none; Claude Code is always read) |
+
+### Work sources
+
+The game reads work through *sources* behind one small interface (`server/sources/types.ts`). Claude Code transcripts are built in and unchanged. Other coding agents can be added as sources: a source only reports ids, agent names, times, token counts and tool outcomes (never message text, commands or paths), and the game treats it like Claude Code work.
+
+- Agents from a source are named `<source id>:<name>` and shown with the source's label (for example "Label · tester"); they follow the same summon, unique-Pokémon, XP and Charge rules as Claude subagents. Tokens are damage, user messages are prompts.
+- Only work after your first **Start** counts. Progress is saved per source, so a restart never counts anything twice, and work done while the game was closed is replayed, merged by time.
+- If a source cannot be read, the Session panel says so and the game retries; it never crashes.
+- Adapters that are specific to one machine go in `server/sources/local/` (git-ignored). Each file exports `source: SourceFactory`; the desktop build packs them too.
 
 If Claude Code runs in WSL while the game runs on Windows, create `arena.config.json` in the game folder:
 
@@ -192,6 +202,9 @@ The web build (`npm run dev`, the fallback window) protects its data and command
 The game relies on Claude Code's internal history format, so a Claude Code update may break the data reading.
 
 ## Changelog
+
+### 2026-12-14
+- **Work sources:** the transcript reader now sits behind a generic source interface, so other coding agents can be added next to Claude Code. See "Work sources".
 
 ### 2026-12-11 (second update)
 - **English and Vietnamese:** a **VI | EN** button in the toolbar and in the Pokémon picker; it switches instantly, is remembered, and defaults to your system language. Every visible text, number and date format, the window title, the `lang` attribute, server notices (sent as codes, not sentences), the launcher and the terminal messages follow the language. A test checks that both dictionaries match and that no Vietnamese text is left in the interface code.
