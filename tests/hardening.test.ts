@@ -47,7 +47,9 @@ describe('tên agent trùng thuộc tính của Object.prototype', () => {
     const base = new Game(null, 0).serialize();
     const s: any = { ...base, xp: { 'main+charmander': 5, 'constructor+function Object() { [native code] }': 3, 'x+toString': 2, 'y+hasOwnProperty': 1, 'coder+chimchar': 4 }, assign: { main: 'charmander', coder: 'constructor', other: 'chimchar' }, heldXp: { constructor: 2 } };
     const g = new Game(s, 0);
-    expect(Object.keys(g.xp).sort()).toEqual(['coder+chimchar', 'main+charmander']);
+    // XP đang giữ của loại 'constructor' được chuyển vào Pokémon tự gán (khóa là cặp thường, không đụng prototype)
+    expect(Object.keys(g.xp).filter((k) => !k.startsWith('constructor+')).sort()).toEqual(['coder+chimchar', 'main+charmander']);
+    expect(Object.keys(g.xp).filter((k) => k.startsWith('constructor+'))).toHaveLength(1); expect(g.xp['constructor+' + g.assign.constructor]).toBe(2);
     expect(g.assign.coder).toBeUndefined(); expect(g.assign.other).toBe('chimchar');
     expect(validateState({ version: 1, game: { ...base, assign: { coder: 'constructor' } }, offsets: {} })).toMatch(/badAssign/);
   });

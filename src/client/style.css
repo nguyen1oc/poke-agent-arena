@@ -145,13 +145,6 @@ select option { background: #12205a; color: #fff; }
 .card.pend .pt { background: #0a1038; box-shadow: 0 0 0 var(--px) #c8cce4; }
 .card.pend .n { color: #c8cce4; }
 
-#summonPick { position: fixed; right: calc(var(--u) * 3px); bottom: calc(var(--teamH, 0px) + var(--u) * 3px); width: min(calc(var(--u) * 122px), 46vw); z-index: 30; display: flex; flex-direction: column; gap: var(--px); }
-.sch { display: flex; gap: calc(var(--u) * 2px); color: var(--gold); white-space: nowrap; overflow: hidden; } .sch b { font-weight: normal; max-width: 60%; overflow: hidden; text-overflow: ellipsis; color: #fff; } .scm { margin-left: auto; color: var(--dim); }
-.scn { color: var(--dim); font-size: .8em; }
-.scg { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--px); }
-.sc { font: inherit; color: var(--txt); background: #0a1038; border: var(--px) solid #3a4c90; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; min-width: 0; border-radius: 0; line-height: 1; }
-.sc:hover { border-color: var(--gold); filter: brightness(1.25); }
-.sc img { width: 100%; max-width: calc(var(--u) * 14px); aspect-ratio: 1; } .sc small { font-size: .55em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc i { font-style: normal; font-size: .6em; color: var(--gold); }
 
 /* thẻ: mỗi dòng chỉ một phần tử co giãn nên không thể tràn khỏi khung */
 .card .nm { display: block; } .card .nm .n { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

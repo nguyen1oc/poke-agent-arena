@@ -40,7 +40,7 @@ function history(dir: string, o: { msgs?: number; sessions?: number; sub?: boole
     }
   }
 }
-const snap = (g: Game, a: Arena) => ({ xp: Object.fromEntries(Object.entries(g.xp).map(([k, v]) => [k, Math.round(v * 1e6) / 1e6])), boss: { ...g.boss!, hp: Math.round(g.boss!.hp * 1e4) / 1e4, hpMax: Math.round(g.boss!.hpMax * 1e4) / 1e4 }, held: { ...g.heldXp }, rec: g.recentLog(), offsets: Object.fromEntries(Object.entries((a as any).offsets as Record<string, number>).sort()) });
+const snap = (g: Game, a: Arena) => ({ xp: Object.fromEntries(Object.entries(g.xp).map(([k, v]) => [k, Math.round(v * 1e6) / 1e6])), boss: { ...g.boss!, hp: Math.round(g.boss!.hp * 1e4) / 1e4, hpMax: Math.round(g.boss!.hpMax * 1e4) / 1e4 }, rec: g.recentLog(), offsets: Object.fromEntries(Object.entries((a as any).offsets as Record<string, number>).sort()) });
 /** Chạy tới khi xong. ticks: chạy từng nhịp 100 ms; dừng sớm sau `stopAfter` nhịp (giả lập đóng game giữa chừng). */
 function run(a: Arena, mode: Mode, stopAfter = Infinity, t0 = BASE + DAY) {
   const evs: GameEvent[] = []; a.onEvents((e) => evs.push(...e));
@@ -123,16 +123,14 @@ describe('chiếu lại: thứ tự, nhiều boss, XP giữ, luật không phạ
     expect(A.snapshot().t === 'snapshot' && (A.snapshot() as any).creatures.every((c: any) => c.frac === 1 && !c.fainted)).toBe(true);
     expect(A.game.replay).toBe(false); A.stop();
   });
-  it('subagent chưa có Pokémon: viên nang (không hạn tự chọn), XP giữ, hỏi một lần cho mỗi loại, chọn xong XP được cộng đúng một lần', () => {
+  it('subagent chưa có Pokémon: tự gán ngẫu nhiên ngay, không viên nang, không hỏi; XP cộng thẳng vào cặp', () => {
     const dir = tmpDir(); const st = firstRun(dir); history(dir, { msgs: 60 }); const A = mkArena(dir, st); A.init();
     const { evs } = run(A, 'replay');
-    const caps = evs.filter((e: any) => e.t === 'summon' && e.pending); expect(caps.length).toBeGreaterThan(0);
-    expect(A.game.pendingCount).toBe(0); expect(A.game.hasPending('coder')).toBe(false);
-    const held = { ...A.game.heldXp }; expect(held.coder).toBeGreaterThan(0); expect(held.researcher).toBeGreaterThan(0);
-    const ask = evs.filter((e) => e.t === 'replayAsk') as any[]; expect(ask).toHaveLength(1); expect(ask[0].agents.sort()).toEqual(['coder', 'researcher']);
-    expect(evs.some((e) => e.t === 'resolve')).toBe(false); // không tự chọn
-    const before = A.game.xp['coder+chimchar'] ?? 0; A.assign('coder', 'chimchar');
-    expect(A.game.xp['coder+chimchar']).toBeCloseTo(before + held.coder, 6); expect(A.game.heldXp.coder).toBeUndefined(); A.stop();
+    expect(evs.some((e: any) => e.t === 'summon' && 'pending' in e)).toBe(false);
+    expect(evs.some((e) => (e as any).t === 'replayAsk' || (e as any).t === 'resolve')).toBe(false);
+    expect(A.game.assign.coder).toBeTruthy(); expect(A.game.assign.researcher).toBeTruthy();
+    expect(A.game.xp['coder+' + A.game.assign.coder]).toBeGreaterThan(0); expect(A.game.xp['researcher+' + A.game.assign.researcher]).toBeGreaterThan(0);
+    A.stop();
   });
   it('sự kiện trực tiếp trong lúc chiếu: xếp hàng sau, đúng thứ tự, không mất', () => {
     const dir = tmpDir(); const st = firstRun(dir); history(dir, { msgs: 60, sub: false }); const A = mkArena(dir, st); A.init();

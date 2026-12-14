@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PICK, XP } from '../src/shared/config';
+import { XP } from '../src/shared/config';
 import { Game } from '../src/shared/game';
 import type { Activity } from '../src/shared/types';
 import { Arena } from '../server/arena';
@@ -99,26 +99,14 @@ describe('3. đường dẫn tĩnh', () => {
   }, 30000);
 });
 
-describe('6/7. XP giữ khi chờ chọn; hạn theo từng con', () => {
-  const mk = () => { const g = new Game(null, 0); let now = 1000; g.clock = () => now; return { g, at: (t: number) => { now = t; return g.tick(now); }, now: () => now }; };
-  const st = (g: Game, n: number) => g.ingest(ev({ k: 'agentStart', session: 's', agent: 'a' + n, agentType: 'coder', ts: 10 + n }), true);
-  const en = (g: Game, n: number) => g.ingest(ev({ k: 'agentEnd', session: 's', agent: 'a' + n, ts: 20 + n, completed: true }), true);
-  it('6: đóng game khi đang chờ: XP giữ được lưu và cộng đúng một lần khi chọn', () => {
-    const { g } = mk(); st(g, 1);
-    const saved = JSON.parse(JSON.stringify(g.serialize())); expect(saved.heldXp.coder).toBe(XP.perSubagentInvocation);
+describe('6. XP cộng thẳng vào Pokémon tự gán; không còn XP giữ', () => {
+  it('6: đóng game sau khi subagent xuất hiện: XP đã nằm trong cặp, lưu/nạp lại không đổi, không cộng lần hai', () => {
+    const g = new Game(null, 0); g.clock = () => 1000; g.ingest(ev({ k: 'agentStart', session: 's', agent: 'a1', agentType: 'coder', ts: 11 }), true);
+    const saved = JSON.parse(JSON.stringify(g.serialize())); expect(saved.heldXp).toBeUndefined();
+    const k = 'coder+' + saved.assign.coder; expect(saved.xp[k]).toBe(XP.perSubagentInvocation);
     const g2 = new Game(saved, 0); g2.clock = () => 5000;
-    g2.setAssign('coder', 'treecko'); expect(g2.xp['coder+treecko']).toBe(XP.perSubagentInvocation);
-    g2.setAssign('coder', 'treecko'); expect(g2.xp['coder+treecko']).toBe(XP.perSubagentInvocation);
-    expect(g2.serialize().heldXp).toEqual({});
-  });
-  it('7: một con xong sớm không tự chọn thay cho con cùng loại còn trong hạn', () => {
-    const { g, at, now } = mk(); st(g, 1); at(now() + 10000); st(g, 2);
-    const r = en(g, 1); expect(r.some((e) => e.t === 'resolve')).toBe(false); expect(g.hasPending('coder')).toBe(true);
-    expect(at(now() + PICK.autoMs - 1000).some((e) => e.t === 'resolve')).toBe(false); // con 2 mới tới 20 s trước? vẫn chưa hết hạn
-    expect(at(now() + 2000).some((e) => e.t === 'resolve')).toBe(true);
-  });
-  it('7: con cuối cùng của loại rời sân thì tự chọn', () => {
-    const { g } = mk(); st(g, 1); expect(en(g, 1).some((e) => e.t === 'resolve')).toBe(true);
+    g2.ingest(ev({ k: 'agentStart', session: 's', agent: 'a1', agentType: 'coder', ts: 11 }), true);
+    expect(g2.xp[k]).toBe(XP.perSubagentInvocation); expect(g2.assign.coder).toBe(saved.assign.coder);
   });
 });
 
@@ -146,13 +134,13 @@ describe('8/9. transcript bị cắt, khởi động lại giữa message', () =
   });
 });
 
-describe('14. subagent chưa gán: XP chờ theo loại, không gán "other"', () => {
-  it('bắt kịp lịch sử: XP giữ theo loại và cộng vào lựa chọn sau; usage lạ không tạo gán other', () => {
+describe('14. subagent chưa gán: tự gán, không gán "other"', () => {
+  it('bắt kịp lịch sử: tự gán và cộng XP ngay; usage lạ không tạo gán other', () => {
     const g = new Game({ ...goodGame(), startTs: 0 } as any, 0);
     g.ingest(ev({ k: 'agentStart', session: 's', agent: 'z1', agentType: 'coder', ts: 5 }), false);
-    expect(Object.keys(g.xp).filter((k) => k.startsWith('coder+'))).toEqual([]); expect(g.heldXp.coder).toBe(XP.perSubagentInvocation);
+    expect(g.assign.coder).toBeTruthy(); expect(g.xp['coder+' + g.assign.coder]).toBe(XP.perSubagentInvocation);
     g.ingest(ev({ k: 'usage', session: 's', agent: 'ghost', ts: 6, input: 0, output: 100, cacheCreate: 0, cacheRead: 0 }), true);
     expect(g.assign.other).toBeUndefined();
-    g.setAssign('coder', 'chimchar'); expect(g.xp['coder+chimchar']).toBe(XP.perSubagentInvocation);
+    const before = g.assign.coder; g.setAssign('coder', before === 'chimchar' ? 'mudkip' : 'chimchar'); expect(g.assign.coder).not.toBe(before); expect(g.xp['coder+' + before]).toBe(XP.perSubagentInvocation);
   });
 });

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_ASSIGN } from '../src/shared/config';
 import { Game } from '../src/shared/game';
 import type { Activity } from '../src/shared/types';
 import { parseCmd } from '../server/api';
@@ -24,14 +25,14 @@ describe('gán Pokémon cho agent: XP theo cặp', () => {
     expect(xp(g, 'main+charmander')).toBe(3); expect(xp(g, 'main+cyndaquil')).toBe(1);
   });
   it('phần 0,2 mỗi prompt chỉ vào cặp đang gán', () => {
-    const g = new Game(null, 0); g.ensureAgent('coder');
+    const g = new Game(null, 0); g.setAssign('coder', DEFAULT_ASSIGN.coder);
     prompt(g, 1);
     expect(xp(g, 'coder+chimchar')).toBeCloseTo(0.2, 6);
     g.setAssign('coder', 'totodile'); prompt(g, 2);
     expect(xp(g, 'coder+totodile')).toBeCloseTo(0.2, 6); expect(xp(g, 'coder+chimchar')).toBeCloseTo(0.2, 6);
   });
   it('main đổi ngay; subagent đã triệu hồi giữ cặp lúc triệu hồi (XP về cặp đó), subagent mới dùng cặp mới', () => {
-    const g = new Game(null, 0); g.ensureAgent('coder');
+    const g = new Game(null, 0); g.setAssign('coder', DEFAULT_ASSIGN.coder);
     const o1 = g.ingest(ev({ k: 'agentStart', session: 's', agent: 'agent-a1', agentType: 'coder', ts: 1 }), true);
     expect(o1.find((e) => e.t === 'summon' && !(e as any).main)).toMatchObject({ key: 'coder+chimchar' });
     const sw = g.setAssign('coder', 'totodile'); g.setAssign('main', 'torchic');
@@ -48,7 +49,7 @@ describe('gán Pokémon cho agent: XP theo cặp', () => {
     expect(xp(g, 'coder+totodile')).toBeGreaterThanOrEqual(5); // +5 khi gọi, vào cặp đang gán
   });
   it('khởi động lại giữ gán và XP; không đếm đôi', () => {
-    const g = new Game(null, 0); g.ensureAgent('coder');
+    const g = new Game(null, 0); g.setAssign('coder', DEFAULT_ASSIGN.coder);
     prompt(g, 1); g.setAssign('main', 'treecko'); prompt(g, 2); g.setAssign('main', 'charmander');
     const saved = JSON.parse(JSON.stringify(g.serialize()));
     const h = new Game(saved, null);
@@ -118,7 +119,7 @@ describe('Arena: phát hiện agent và bắt đầu', () => {
     expect(ids).toEqual(expect.arrayContaining(['main', 'reviewer-x', 'plugin-agent', 'proj-agent', 'coder', 'general-purpose']));
     expect(ids).not.toContain('../../etc');
     const r = info.agents.find((x) => x.id === 'reviewer-x')!; expect(r.model).toBe('sonnet'); expect(r.source).toBe('user');
-    expect(info.agents.find((x) => x.id === 'coder')).toMatchObject({ used: true, line: null, collapsed: false }) // subagent chưa gán sẵn: chọn lúc xuất hiện;
+    expect(info.agents.find((x) => x.id === 'coder')).toMatchObject({ used: true, collapsed: false }); expect(typeof info.agents.find((x) => x.id === 'coder')!.line).toBe('string') // subagent tự được gán ngẫu nhiên khi xuất hiện;
     expect(info.agents.find((x) => x.id === 'general-purpose')).toMatchObject({ used: false, collapsed: true });
     const dump = JSON.stringify(info);
     expect(dump).not.toMatch(/SECRET-BODY|BÍ-MẬT/); expect(dump).not.toContain(claude); expect(dump).not.toContain(proj);

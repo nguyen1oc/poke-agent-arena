@@ -69,7 +69,7 @@ describe('đòn liên tục: 40% đánh ngay, 60% rải đều, tổng không đ
     expect(out.map((e) => e.t)).toEqual(['cast', 'damage']); expect(kinds(out, 'damage')[0].amount).toBeCloseTo(total * (1 - DRIP.skillShare), 6); expect(g.drips.size).toBe(0);
     // subagent
     g.ingest(act({ k: 'agentStart', agent: 'agent-aaaa1111', agentType: 'coder' }), true);
-    const s = kinds(g.ingest(use('agent-aaaa1111', 4000, { totOutput: 4000 }), true), 'damage')[0]; const tot2 = s.base * (1 + 0.0075 * g.levelOf('coder+chimchar'));
+    const s = kinds(g.ingest(use('agent-aaaa1111', 4000, { totOutput: 4000 }), true), 'damage')[0]; const tot2 = s.base * (1 + 0.0075 * g.levelOf('coder+' + g.assign.coder));
     const end = kinds(g.ingest(act({ k: 'agentEnd', agent: 'agent-aaaa1111', completed: true }), true), 'damage');
     expect(end).toHaveLength(1); expect(end[0].kind).toBe('charge'); expect(end[0].amount).toBeCloseTo(DAMAGE.scale * 0 + 0.3 * tot2 + (1 - DRIP.skillShare) * tot2, 6);
   });
@@ -88,7 +88,7 @@ describe('đòn liên tục: 40% đánh ngay, 60% rải đều, tổng không đ
     g.ingest(act({ k: 'agentStart', agent: 'agent-aaaa1111', agentType: 'coder' }), true);
     const m = kinds(g.ingest(use(null, 5000, { totOutput: 5000 }), true), 'damage')[0];
     const s = kinds(g.ingest(use('agent-aaaa1111', 4000, { totOutput: 4000 }), true), 'damage')[0];
-    const totM = m.base * (1 + 0.0075 * g.levelOf('main+charmander')), totS = s.base * (1 + 0.0075 * g.levelOf('coder+chimchar'));
+    const totM = m.base * (1 + 0.0075 * g.levelOf('main+charmander')), totS = s.base * (1 + 0.0075 * g.levelOf('coder+' + g.assign.coder));
     const hpMax = g.boss!.hpMax; const saved = JSON.parse(JSON.stringify(g.serialize())) as SavedGame; // đi qua JSON như file thật
     const r = mk(saved); // game mới nạp state (mk còn gõ một prompt: không ảnh hưởng HP)
     const hp1 = r.g.boss!.hp; let sum = 0; for (let i = 0; i < 60; i++) sum += dmgSum(r.adv(250));

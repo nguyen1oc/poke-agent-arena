@@ -71,7 +71,7 @@ export class World {
   private sessions = new Set<string>();
   audio: AudioEngine | null = null; private lastEvt = 0; private modeT = 0; private sessT = 0;
   /** Đang chiếu lại phần việc lúc vắng mặt: rút ngắn cảnh boss chết, giảm số âm thanh. */
-  replaying = false; private askAfter: string[] | null = null; private sfxAt = 0; onReplayAsk: (agents: string[]) => void = () => {};
+  replaying = false; private sfxAt = 0;
   private sfx(id: SfxId) { if (this.replaying) { const t = performance.now(); if (t - this.sfxAt < 1000 / REPLAY.sfxPerSec && id !== 'bossDefeat' && id !== 'levelup') return; this.sfxAt = t; } this.audio?.sfxPlay(id); }
   private floaters: HTMLElement; private plates: HTMLElement; private mouse = { x: -999, y: -999 };
   private later: { at: number; fn: () => void; tag?: string }[] = [];
@@ -604,7 +604,7 @@ export class World {
   private route(e: GameEvent, fromQueue = false) {
     if (this.curN === 0) { this.applyOne(e); return; }
     // đang có sự kiện chờ: mọi sự kiện chiến đấu theo sau phải xếp hàng sau chúng để giữ đúng thứ tự (đòn của boss kế không được vượt mặt hồi sinh, v.v.)
-    if (!fromQueue && this.held.length && (this.evBoss(e) !== null || e.t === 'bossSpawn' || e.t === 'revive' || e.t === 'heal' || (e.t === 'replay' && e.phase === 'end') || e.t === 'replayAsk')) { this.held.push(e); return; }
+    if (!fromQueue && this.held.length && (this.evBoss(e) !== null || e.t === 'bossSpawn' || e.t === 'revive' || e.t === 'heal' || (e.t === 'replay' && e.phase === 'end'))) { this.held.push(e); return; }
     if (e.t === 'bossSpawn') { if (this.deathPending || this.dying) this.held.push(e); else this.applyOne(e); return; }
     const n = this.evBoss(e);
     if (n === null) { this.applyOne(e); return; }
@@ -694,7 +694,7 @@ export class World {
         const name = `${en.forms[xi ? xi.stage : 0].name} (${en.label})`, xp = fmtN(x.gain);
         return { text: l ? t('rp.lvRange', { name, a: l.a, b: l.b, xp, evo: l.evo ? t('rp.evo') : '' }) : t('rp.lvOnly', { name, lv: xi?.level ?? '?', xp }), evo: !!l?.evo };
       });
-      this.hud.replaySummary(() => ({ period: Hud.period(s.from, s.to), skipped: s.skipped, stats: [[t('rp.prompts'), fmt(s.prompts)], [t('rp.tokens'), fmt(s.tokens)], [t('rp.damage'), fmt(s.damage)], [t('rp.bosses'), fmt(s.bosses)]], ups: rows() }), REPLAY.summaryMs, () => { const a = this.askAfter; this.askAfter = null; if (a) this.onReplayAsk(a); });
+      this.hud.replaySummary(() => ({ period: Hud.period(s.from, s.to), skipped: s.skipped, stats: [[t('rp.prompts'), fmt(s.prompts)], [t('rp.tokens'), fmt(s.tokens)], [t('rp.damage'), fmt(s.damage)], [t('rp.bosses'), fmt(s.bosses)]], ups: rows() }), REPLAY.summaryMs);
     }
   }
   apply(evs: GameEvent[]) { for (const e of evs) this.route(e); }
@@ -703,7 +703,6 @@ export class World {
     switch (e.t) {
       case 'snapshot': this.applySnapshot(e); break;
       case 'replay': this.onReplay(e); break;
-      case 'replayAsk': if (this.hud.summaryOpen) this.askAfter = e.agents; else this.onReplayAsk(e.agents); break;
       case 'assign': {
         this.xp.set(e.key, e.info); this.assign[e.agent] = e.line;
         if (e.agent === 'main') { const c = this.creatures.get('main'); if (c && c.key !== e.key) this.retarget(c, e.key, e.info.stage); }
@@ -711,14 +710,9 @@ export class World {
         this.onMeta('assign'); break;
       }
       case 'summon': {
-        const c = this.summon(e, e.resumed); if (!e.main && !e.resumed) this.sfx(e.pending ? 'prompt' : 'summon');
-        this.hud.feed(e.pending ? t('log.summonPending', { name: esc(entryOf(e.key).label) }) : t(e.resumed ? 'log.return' : 'log.summon', { name: esc(entryOf(e.key).label), poke: this.formOf(c).name }), '', e.pending ? '#c8cce4' : entryOf(e.key).color);
+        const c = this.summon(e, e.resumed); if (!e.main && !e.resumed) this.sfx('summon');
+        this.hud.feed(t(e.resumed ? 'log.return' : 'log.summon', { name: esc(entryOf(e.key).label), poke: this.formOf(c).name }), '', entryOf(e.key).color);
         this.pushSessions(); break;
-      }
-      case 'resolve': {
-        this.xp.set(e.key, e.info);
-        for (const id of e.ids) { const c = this.creatures.get(id); if (!c || !c.pending) continue; c.pending = false; c.agent = e.agent; { const used = new Set([...this.creatures.values()].filter((x) => x !== c && x.key === e.key && !x.main).map((x) => x.ord)); let o = 1; while (used.has(o)) o++; c.ord = o; } this.retarget(c, e.key, e.info.stage); c.appear = 0.3; c.hopT = -1; c.nextHop = this.time + 2 + Math.random() * 4; if (this.visibleOf(c)) this.portal(c, false); }
-        this.onMeta('assign'); break;
       }
       case 'leave': { const c = this.creatures.get(e.id); if (c) { c.leavePending = true; if (this.visibleOf(c)) this.vfx.burst(c.group.position.clone().setY(1.5), new THREE.Color(entryOf(c.key).color), 25, 5, 0.8, 0.6, 0); } break; }
       case 'rest': { const c = this.creatures.get(e.id); if (c) c.resting = true; break; }

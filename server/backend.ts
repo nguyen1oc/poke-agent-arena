@@ -41,7 +41,6 @@ export class Backend {
     if (cmd.c === 'replay') return { ok: this.arena.replayCmd(cmd.op, cmd.v), ...this.arena.agentsInfo() };
     if (cmd.c === 'agents') return { ok: true, ...this.arena.agentsInfo() };
     if (cmd.c === 'assign') { this.arena.assign(cmd.agent, cmd.line); return { ok: true, ...this.arena.agentsInfo() }; }
-    if (cmd.c === 'choose') return { ok: this.arena.choose(cmd.agent, cmd.line) };
     this.arena.begin(); return { ok: true, ...this.arena.agentsInfo() };
   }
 }

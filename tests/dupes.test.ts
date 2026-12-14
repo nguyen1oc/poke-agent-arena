@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LINE_ORDER, PICK, XP, pairKey, splitKey } from '../src/shared/config';
+import { LINE_ORDER, XP, pairKey, splitKey } from '../src/shared/config';
 import { Game } from '../src/shared/game';
 import type { Activity, GameEvent } from '../src/shared/types';
 import { densestCentroid, rowFor, screenAngle, stickyRow } from '../src/client/boss';
@@ -20,7 +20,6 @@ describe('không trùng Pokémon giữa subagent cùng loại', () => {
     expect(a.key).toBe('coder+totodile');
     const lines = [a, b, c].map(lineOf); expect(new Set(lines).size).toBe(3);
     expect(lines).not.toContain(g.assign.main); expect(g.assign.coder).toBe('totodile');
-    expect(b.pending).toBeUndefined();
     for (const e of [b, c]) expect(g.xp[e.key]).toBe(XP.perSubagentInvocation); // +5 vào đúng cặp của nó
   });
   it('hai phiên cùng lúc: cũng khác nhau; rời đi rồi con mới lại dùng lựa chọn đã nhớ', () => {
@@ -55,23 +54,16 @@ describe('không trùng Pokémon giữa subagent cùng loại', () => {
     expect(lineOf(summ(st(g, 's', 2))[0])).toBe('squirtle');
     expect(lineOf(summ(st(g, 's', 3))[0])).not.toBe('squirtle'); // dòng đã bị dùng thì thôi
   });
-  it('hai con cùng loại đến khi hộp chọn đang mở: một câu hỏi; con đầu nhận lựa chọn, con sau dòng khác; XP mời vào đúng cặp, một lần', () => {
+  it('hai con cùng loại đến cùng lúc: mỗi con một Pokémon khác, +XP vào đúng cặp của nó, gán nhớ là của con đầu', () => {
     const { g } = mk();
     const a = summ(st(g, 's', 1))[0], b = summ(st(g, 'sb', 1))[0];
-    expect(a.pending).toBe(true); expect(b.pending).toBe(true);
-    expect(g.pendingCount).toBe(2); expect(Object.values(g.xp).reduce((x, y) => x + y, 0)).toBe(0);
-    const o = g.setAssign('coder', 'chikorita');
-    const rs = o.filter((e) => e.t === 'resolve') as Extract<GameEvent, { t: 'resolve' }>[];
-    expect(rs.flatMap((r) => r.ids).length).toBe(2); expect(new Set(rs.map((r) => r.key)).size).toBe(2);
-    expect(g.xp['coder+chikorita']).toBe(XP.perSubagentInvocation);
-    const total = Object.entries(g.xp).filter(([k]) => k.startsWith('coder+')).reduce((x, [, v]) => x + v, 0);
-    expect(total).toBe(2 * XP.perSubagentInvocation); expect(g.heldXp.coder ?? 0).toBe(0);
-    expect(g.assign.coder).toBe('chikorita');
+    expect(a.key).not.toBe(b.key); expect(g.assign.coder).toBe(lineOf(a));
+    expect(g.xp[a.key]).toBe(XP.perSubagentInvocation); expect(g.xp[b.key]).toBe(XP.perSubagentInvocation);
     expect(new Set(onField(g)).size).toBe(2);
   });
-  it('tự chọn khi hết hạn và con thứ 6+ cũng tránh dòng đang có trên sân', () => {
-    const { g, adv } = mk(null, () => 0.3); g.assign.main = 'charmander';
-    st(g, 's', 1, 'planner'); adv(PICK.autoMs + 1);
+  it('loại mới tự gán và tránh dòng đang có trên sân; con nhiều loại khác nhau không trùng nhau', () => {
+    const { g } = mk(null, () => 0.3); g.assign.main = 'charmander';
+    st(g, 's', 1, 'planner');
     const used = [g.assign.main, g.assign.planner]; expect(new Set(used).size).toBe(2);
     g.setAssign('coder', 'torchic'); for (let i = 1; i <= 5; i++) st(g, 's', i, 'coder');
     const six = summ(st(g, 's', 6, 'writerx'))[0];

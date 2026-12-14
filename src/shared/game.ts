@@ -1,6 +1,6 @@
 // Lõi trò chơi thuần (không I/O). Server dùng để theo dõi transcript thật (có lưu state),
 // trình duyệt dùng lại chính nó cho chế độ demo (state trong RAM, không đụng file).
-import { BOSS, COMBAT, DAMAGE, DRIP, DEFAULT_ASSIGN, PICK, LINES, dict, isLine, LINE_SPARE_ORDER, MAIN_AGENT, entryOf, pairKey, splitKey } from './config';
+import { BOSS, COMBAT, DAMAGE, DRIP, DEFAULT_ASSIGN, LINES, dict, isLine, LINE_SPARE_ORDER, MAIN_AGENT, entryOf, pairKey, splitKey } from './config';
 import type { Activity, BossState, CreatureInfo, GameEvent, ToolCat, XpInfo } from './types';
 import { XP } from './config';
 import {
@@ -16,10 +16,8 @@ export interface Drip { id: string; key: string; session: string; main: boolean;
 interface PromptRec { session: string; ts: number; T: number; D: number }
 interface AgentRec { session: string; key: string; rec: PromptRec; alive: boolean }
 /** Subagent đang có mặt (theo phiên/agent), độc lập với việc có phát sự kiện hay không: dùng để không trùng Pokémon. */
-interface LiveAgent { type: string; line: string; pending: boolean; session: string; id: string }
+interface LiveAgent { type: string; line: string; session: string; id: string }
 interface Creature { id: string; session: string; key: string; main: boolean; resting: boolean }
-/** Subagent đang đứng dạng viên nang, chờ người dùng chọn Pokémon cho loại agent của nó. */
-interface Pend { id: string; agent: string; since: number; recK: string }
 
 export interface SavedGame {
   startTs: number | null;
@@ -28,7 +26,7 @@ export interface SavedGame {
   boss: BossState | null;
   recentD: number[];
   seenAgents: string[];
-  /** XP mời subagent chưa có Pokémon: giữ theo loại, cộng đúng một lần vào cặp được chọn sau đó. */
+  /** Định dạng cũ: XP mời subagent chưa có Pokémon, giữ theo loại. Nay Pokémon được gán ngẫu nhiên ngay; phần này được chuyển vào cặp được gán khi nạp. */
   heldXp?: Record<string, number>;
   /** Phiên bản công thức D của recentD (khác BOSS.dVersion: không dùng lẫn, chờ nạp lại từ lịch sử). */
   dv?: number;
@@ -62,9 +60,7 @@ export class Game {
   private sessionPrompts = new Map<string, PromptRec[]>();
   private agents = new Map<string, AgentRec>();
   private seenAgents = new Set<string>();
-  heldXp: Record<string, number> = dict({});
   private creatures = new Map<string, Creature>();
-  private pend = new Map<string, Pend>();
   /** Đồng hồ thật (ms) để tính hạn tự chọn; test có thể thay. */
   clock: () => number = Date.now;
   private rng: () => number;
@@ -119,7 +115,12 @@ export class Game {
       for (const [k, l] of Object.entries(saved.agentLines ?? {})) if (typeof l === 'string' && isLine(l) && k.length < 200) this.savedLines[k] = l;
       this.restore = saved;
       for (const a of saved.seenAgents ?? []) this.seenAgents.add(a);
-      for (const [a, v] of Object.entries(saved.heldXp ?? {})) if (Number.isFinite(v) && v > 0 && /^[^+]{1,60}$/.test(a)) this.heldXp[a] = v;
+      // trạng thái cũ còn XP đang giữ: gán Pokémon ngẫu nhiên cho loại đó (nếu chưa có) rồi chuyển XP vào cặp, không mất
+      for (const [a, v] of Object.entries(saved.heldXp ?? {})) {
+        if (!Number.isFinite(v) || v <= 0 || !/^[^+]{1,60}$/.test(a)) continue;
+        const line = this.assign[a] ?? this.autoLine(a); this.assign[a] = line;
+        const k = pairKey(a, line); this.xp[k] = clampXp((this.xp[k] ?? 0) + v); this.dirty = true;
+      }
     }
     if (this.boss) { this.boss.armorNeed = armorLimit(this.boss.n); this.boss.armorCracked = this.boss.promptsOnBoss >= this.boss.armorNeed; if (this.legacyD) this.recalcBoss(); }
     this.dirty = !saved || this.legacyD;
@@ -146,8 +147,8 @@ export class Game {
     return {
       startTs: this.startTs, assign: { ...this.assign }, xp: { ...this.xp }, boss: this.boss ? { ...this.boss } : null,
       recentD: this.log.slice(-BOSS.medianWindow).map((r) => Math.round(r.D * 100) / 100),
-      seenAgents: [...this.seenAgents], heldXp: { ...this.heldXp }, dv: BOSS.dVersion,
-      agentLines: (() => { const o: Record<string, string> = {}; for (const [k, l] of this.live) if (!l.pending) o[k] = l.line; return o; })(),
+      seenAgents: [...this.seenAgents], dv: BOSS.dVersion,
+      agentLines: (() => { const o: Record<string, string> = {}; for (const [k, l] of this.live) o[k] = l.line; return o; })(),
       recs: this.log.slice(-BOSS.medianWindow).map((r) => ({ session: r.session, ts: r.ts, T: r.T, D: r.D })),
       tasks: (() => { const o: Record<string, number> = {}; for (const c of this.combat.creatures.values()) if (!c.main && c.taskDealt > 0) o[c.id] = Math.round(c.taskDealt * 1e4) / 1e4; return o; })(),
       drips: [...this.drips.values()].map((d) => ({ id: d.id, key: d.key, session: d.session, main: d.main, rem: Math.round(d.rem * 1e4) / 1e4, left: d.left, ivl: d.ivl })),
@@ -164,7 +165,7 @@ export class Game {
 
   // ---------- Gán Pokémon cho agent ----------
   mainKey() { return pairKey(MAIN_AGENT, this.assign[MAIN_AGENT]); }
-  /** Dòng sẽ được gán cho agent chưa có gán (không đổi state): mặc định cũ, nếu không có thì dòng chưa dùng, hết thì dòng ít dùng nhất. */
+  /** Dòng tạm dùng khi chỉ cần xem (không đổi state) cho agent chưa có gán: mặc định cũ, nếu không có thì dòng chưa dùng, hết thì dòng ít dùng nhất. Việc gán thật là ngẫu nhiên (ensureAgent). */
   peekLine(agent: string): string {
     const cur = this.assign[agent]; if (cur) return cur;
     const used = new Map<string, number>(); for (const l of Object.values(this.assign)) used.set(l, (used.get(l) ?? 0) + 1);
@@ -172,18 +173,18 @@ export class Game {
     if (!line || (used.get(line) ?? 0) > 0) line = LINE_SPARE_ORDER.find((l) => !used.has(l)) ?? [...LINE_SPARE_ORDER].sort((a, b) => (used.get(a) ?? 0) - (used.get(b) ?? 0))[0];
     return line;
   }
-  /** Dòng đang gán cho agent; agent mới thì tự gán (xem peekLine). */
-  ensureAgent(agent: string, out?: GameEvent[]): string {
+  /** Dòng đang gán cho agent; agent mới thì tự gán NGẪU NHIÊN ngay (ưu tiên dòng chưa ai dùng). Đã gán (kể cả người dùng tự chọn) thì không bao giờ đổi lại. */
+  ensureAgent(agent: string, out?: GameEvent[], exceptK?: string): string {
     const cur = this.assign[agent]; if (cur) return cur;
-    const line = this.peekLine(agent);
+    const line = this.autoLine(agent, exceptK);
     this.assign[agent] = line; this.dirty = true;
     out?.push({ t: 'assign', agent, line, key: pairKey(agent, line), info: this.xpInfo(pairKey(agent, line)), auto: true });
     return line;
   }
-  /** Các dòng đang có người dùng trên sân: main và mọi subagent đã có Pokémon (con đang chờ chọn chưa tính), trừ `exceptK`. */
+  /** Các dòng đang có người dùng trên sân: main và mọi subagent, trừ `exceptK`. */
   usedLines(exceptK?: string): Set<string> {
     const u = new Set<string>([this.assign[MAIN_AGENT]]);
-    for (const [k, l] of this.live) if (!l.pending && k !== exceptK) u.add(l.line);
+    for (const [k, l] of this.live) if (k !== exceptK) u.add(l.line);
     return u;
   }
   private typeOnField(type: string, exceptK?: string) { for (const [k, l] of this.live) if (k !== exceptK && l.type === type) return true; return false; }
@@ -204,20 +205,22 @@ export class Game {
     let pool = all.filter((l) => !taken.has(l));
     if (!pool.length) pool = all.filter((l) => !avoid.has(l));
     if (!pool.length) { // cả 13 dòng đều đang dùng: cho phép trùng, ưu tiên dòng ít người dùng nhất
-      const cnt = new Map<string, number>(); for (const l of this.live.values()) if (!l.pending) cnt.set(l.line, (cnt.get(l.line) ?? 0) + 1); cnt.set(this.assign[MAIN_AGENT], (cnt.get(this.assign[MAIN_AGENT]) ?? 0) + 1);
+      const cnt = new Map<string, number>(); for (const l of this.live.values()) cnt.set(l.line, (cnt.get(l.line) ?? 0) + 1); cnt.set(this.assign[MAIN_AGENT], (cnt.get(this.assign[MAIN_AGENT]) ?? 0) + 1);
       const m = Math.min(...all.map((l) => cnt.get(l) ?? 0)); pool = all.filter((l) => (cnt.get(l) ?? 0) === m);
     }
     return pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))];
   }
+  /** Dòng ngẫu nhiên cho loại agent mới: ưu tiên dòng chưa ai dùng, theo trọng số level nếu loại đó đã nuôi dòng nào.
+   *  Số ngẫu nhiên lấy từ băm (loại agent + mốc bắt đầu của người chơi) nên khác nhau giữa các loại và giữa các người chơi, nhưng chiếu lại / tua nhanh / mở lại cho đúng cùng một kết quả. */
+  private autoLine(type: string, exceptK?: string): string { return this.pickLine(type, this.usedLines(exceptK), true, this.hash01(type + '@' + (this.startTs ?? 0))); }
   /** Số giả ngẫu nhiên cố định theo một chuỗi (FNV-1a): cùng phiên/agent luôn ra cùng một số. */
   private hash01(str: string): number { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000003) / 1000003; }
   /** Dòng thay thế cho con thứ hai trở đi của cùng loại: không trùng ai trên sân, không đổi gán nhớ của loại. */
   private extraLine(type: string, k: string): string { return this.pickLine(type, this.usedLines(k), false, this.hash01(k)); }
   /** Cặp để dùng cho agent chưa biết/chưa gán MÀ KHÔNG tạo gán (không đổi state). */
   peekKey(agent: string) { return pairKey(agent, this.assign[agent] ?? this.peekLine(agent)); }
-  private flushHeld(agent: string, key: string, out: GameEvent[] | null) { const h = this.heldXp[agent]; if (h > 0) { delete this.heldXp[agent]; this.dirty = true; this.addXp(key, h, out); } }
   keyOf(agent: string, out?: GameEvent[]) { return pairKey(agent, this.ensureAgent(agent, out)); }
-  /** Đổi Pokémon của một agent. Main đổi ngay; subagent đã triệu hồi giữ cặp cũ tới khi rời sân. XP của cặp cũ được giữ nguyên. */
+  /** Đổi Pokémon của một agent (người dùng tự chọn, được nhớ mãi, không bị ngẫu nhiên lại). Main đổi ngay; subagent đã triệu hồi giữ cặp cũ tới khi rời sân. XP của cặp cũ được giữ nguyên. */
   setAssign(agent: string, line: string): GameEvent[] {
     if (!isLine(line) || !/^[^+]{1,60}$/.test(agent)) return [];
     const before = this.assign[agent]; this.assign[agent] = line; this.dirty = true;
@@ -225,55 +228,13 @@ export class Game {
     if (agent === MAIN_AGENT && before !== line) {
       const m = this.creatures.get(MAIN_ID)!; m.key = key; const cc = this.combat.get(MAIN_ID); if (cc) cc.key = key;
     }
-    this.resolveType(agent, line, false, out); this.flushHeld(agent, key, out);
     return out;
   }
-  // ---------- Chọn khi triệu hồi ----------
-  /** Người dùng chọn (hoặc tự chọn) xong cho loại agent: mọi con đang chờ của loại đó nhận cặp mới, XP giữ lại được cộng đúng một lần. */
-  private resolveType(agent: string, line: string, auto: boolean, out: GameEvent[]) {
-    const mine = [...this.pend.values()].filter((p) => p.agent === agent).sort((x, y) => x.since - y.since);
-    if (!mine.length) return;
-    const groups = new Map<string, string[]>(); // key -> ids
-    mine.forEach((p, i) => {
-      this.pend.delete(p.id);
-      const lv = this.live.get(p.recK);
-      if (lv) lv.pending = false;
-      let ln = line;
-      if (i > 0) { ln = this.extraLine(agent, p.recK); if (lv) lv.line = ln; } else if (lv) lv.line = line;
-      const key = pairKey(agent, ln);
-      const c = this.creatures.get(p.id); if (c) c.key = key;
-      const cc = this.combat.get(p.id); if (cc) cc.key = key;
-      const rec = this.agents.get(p.recK); if (rec) rec.key = key;
-      groups.set(key, [...(groups.get(key) ?? []), p.id]);
-      if (i > 0) { // XP mời của con này đi vào đúng cặp của nó, một lần
-        const take = Math.min(this.heldXp[agent] ?? 0, XP.perSubagentInvocation);
-        if (take > 0) { this.heldXp[agent] -= take; if (this.heldXp[agent] <= 1e-9) delete this.heldXp[agent]; this.addXp(key, take, out); }
-      }
-    });
-    for (const [key, ids] of groups) { const ln = splitKey(key).line; out.push({ t: 'resolve', agent, line: ln, key, ids, auto, info: this.xpInfo(key) }); }
-    this.flushHeld(agent, pairKey(agent, line), out); this.dirty = true;
-  }
-  /** Tự chọn cho loại agent đang chờ (hết hạn, hoặc con đó kết thúc trước khi chọn) và giữ làm gán chính thức. */
-  private autoResolve(agent: string, out: GameEvent[]) {
-    if (![...this.pend.values()].some((p) => p.agent === agent)) return;
-    if (!this.assign[agent]) {
-      const line = this.pickLine(agent); this.assign[agent] = line; this.dirty = true;
-      out.push({ t: 'assign', agent, line, key: pairKey(agent, line), info: this.xpInfo(pairKey(agent, line)), auto: true });
-    }
-    this.resolveType(agent, this.assign[agent], true, out);
-  }
-  /** Một con đang chờ rời sân: chỉ tự chọn nếu nó là con chờ cuối cùng của loại; còn con khác trong hạn thì giữ câu hỏi. */
-  private endPending(id: string, out: GameEvent[]) {
-    const pp = this.pend.get(id); if (!pp) return;
-    if ([...this.pend.values()].some((x) => x.id !== id && x.agent === pp.agent)) this.pend.delete(id);
-    else this.autoResolve(pp.agent, out);
-  }
-  /** Gọi định kỳ: tự chọn cho các loại đã chờ quá hạn. */
+  /** Gọi định kỳ. */
   tick(now = this.clock()): GameEvent[] {
     const out: GameEvent[] = [];
     this.applyRestore();
     const n0 = this.boss?.n ?? 1;
-    for (const agent of new Set([...this.pend.values()].map((p) => p.agent))) if (now >= this.typeDeadline(agent)) this.autoResolve(agent, out);
     out.push(...this.combat.tick()); // hết 5 s nằm: đứng dậy (cả đội cùng lúc), nhả sát thương cất lại
     this.tickDrips(out);
     return this.finalize(out, n0);
@@ -340,14 +301,6 @@ export class Game {
     }
     return res;
   }
-  /** Hạn tự chọn của một loại: 30 s sau con đến cuối cùng (con đến sau không bị cướp mất thời gian), tối đa 3x thời hạn từ con đầu. */
-  typeDeadline(agent: string): number {
-    const ps = [...this.pend.values()].filter((p) => p.agent === agent); if (!ps.length) return Infinity;
-    return Math.min(Math.max(...ps.map((p) => p.since)) + PICK.autoMs, Math.min(...ps.map((p) => p.since)) + PICK.autoMs * 3);
-  }
-  get pendingCount() { return this.pend.size; }
-  hasPending(agent: string) { return [...this.pend.values()].some((p) => p.agent === agent); }
-
   /** Bắt đầu / kết thúc chiếu lại. Kết thúc: ai cũng đầy máu, không ai nằm. */
   setReplay(on: boolean): GameEvent[] {
     this.replay = on; this.combat.noFaint = on;
@@ -363,8 +316,6 @@ export class Game {
   }
   /** Có sát thương task đã lưu (subagent đang dở lúc game đóng) cho creature này không. */
   hasTask(id: string): boolean { return !!this.savedTasks[id]; }
-  /** Loại agent đã dùng nhưng chưa có Pokémon (XP đang giữ): cần hỏi một lần. */
-  unassignedTypes(): string[] { return Object.keys(this.heldXp).filter((a) => this.heldXp[a] > 0 && !this.assign[a]); }
 
   /** Bấm "Bắt đầu" lần đầu: từ mốc này mới tính XP/sát thương. */
   begin(ts: number) { if (this.startTs === null) { this.startTs = ts; this.dirty = true; } }
@@ -404,7 +355,7 @@ export class Game {
     this.ensureBoss();
     return {
       t: 'snapshot', boss: { ...this.boss! }, started: this.started, assign: { ...this.assign }, xp: this.pairKeys().map((k) => this.xpInfo(k)),
-      creatures: [...this.creatures.values()].map((c): CreatureInfo => { const cc = this.combat.get(c.id); const p = this.pend.get(c.id); return { ...c, frac: cc?.frac ?? 1, fainted: cc?.fainted ?? false, ...(cc?.fainted ? { downMs: Math.max(0, cc.downUntil - this.clock()) } : {}), ...(p ? { pending: true, agent: p.agent, pendingMs: Math.max(0, this.typeDeadline(p.agent) - this.clock()) } : {}) }; }),
+      creatures: [...this.creatures.values()].map((c): CreatureInfo => { const cc = this.combat.get(c.id); return { ...c, frac: cc?.frac ?? 1, fainted: cc?.fainted ?? false, ...(cc?.fainted ? { downMs: Math.max(0, cc.downUntil - this.clock()) } : {}) }; }),
       sessions: [...new Set([...this.creatures.values()].map((c) => c.session))],
     };
   }
@@ -430,7 +381,7 @@ export class Game {
     const c = this.creatures.get(id);
     if (c) { c.resting = false; if (agent === null) this.creatures.get(MAIN_ID)!.resting = false; return id; }
     this.creatures.set(id, { id, session, key, main: !agent, resting: false });
-    if (agent) { const k = session + '/' + agent; if (!this.live.has(k)) { const sk = splitKey(key); this.live.set(k, { type: sk.agent, line: sk.line, pending: false, session, id }); } }
+    if (agent) { const k = session + '/' + agent; if (!this.live.has(k)) { const sk = splitKey(key); this.live.set(k, { type: sk.agent, line: sk.line, session, id }); } }
     const cc = this.combat.add(id, key, session, !agent);
     if (agent && this.savedTasks[id]) { cc.taskDealt = this.savedTasks[id]; delete this.savedTasks[id]; }
     out.push({ t: 'summon', id, session, key, main: !agent, resumed, frac: 1 });
@@ -531,49 +482,28 @@ export class Game {
         const existing = this.agents.get(k);
         const type = agentKey(ev.agentType);
         const id = creatureId(ev.session, ev.agent);
-        // Chọn Pokémon: đã có gán -> dùng; chưa có, mới thật sự xuất hiện, trên sân <= PICK.maxField -> viên nang chờ chọn;
-        // quá ngưỡng -> chọn ngẫu nhiên riêng cho con này (không tạo/đổi gán); lịch sử/bắt kịp/resume -> không hỏi, không gán.
-        const fresh = emit && this.started && !ev.resume && !existing && !this.creatures.has(id) && !this.replay;
+        // Pokémon được gán NGẪU NHIÊN ngay lần đầu thấy loại agent này (kể cả lúc bắt kịp/chiếu lại), không hỏi, không giới hạn số lượng.
+        // Đã có gán (kể cả người dùng tự đổi) -> luôn dùng lại. Con thứ hai trở đi của cùng loại đang có mặt: Pokémon khác (extraLine), không đổi gán đã nhớ.
+        if (!this.assign[type]) {
+          const line0 = this.autoLine(type, k); this.assign[type] = line0; this.dirty = true;
+          if (emit) out.push({ t: 'assign', agent: type, line: line0, key: pairKey(type, line0), info: this.xpInfo(pairKey(type, line0)), auto: true });
+        }
         const assigned = this.assign[type];
-        const subs = [...this.creatures.values()].filter((c) => !c.main).length;
-        const asking = fresh && !assigned && subs + 1 <= PICK.maxField;
-        // con thứ hai trở đi của cùng loại đang có mặt: Pokémon khác, không hỏi, không đổi lựa chọn đã nhớ
-        const dup = !existing && this.typeOnField(type, k) && !(asking && this.hasPending(type));
-        const joinPending = !existing && asking && this.hasPending(type);
+        const dup = !existing && this.typeOnField(type, k);
         let key: string;
         if (existing) key = existing.key;
         else if (this.savedLines[k]) { key = pairKey(type, this.savedLines[k]); delete this.savedLines[k]; }
         else if (dup) key = pairKey(type, this.extraLine(type, k));
-        else if (assigned) key = pairKey(type, assigned);
-        else if (asking || joinPending) key = pairKey(type, this.peekLine(type));
-        else if (fresh) key = pairKey(type, this.pickLine(type, this.usedLines(k)));
-        else key = pairKey(type, this.peekLine(type));
-        if (emit) this.live.set(k, { type, line: splitKey(key).line, pending: asking || joinPending, session: ev.session, id });
+        else key = pairKey(type, assigned);
+        if (emit) this.live.set(k, { type, line: splitKey(key).line, session: ev.session, id });
         const rec = existing?.rec ?? this.recFor(ev.session, ev.ts);
         const a: AgentRec = { session: ev.session, key, rec, alive: existing?.alive ?? false };
         this.agents.set(k, a);
-        if (assigned && !dup) this.flushHeld(type, key, o);
-        if (counted && !ev.resume && !this.seenAgents.has(k)) {
-          this.seenAgents.add(k);
-          // chưa có Pokémon cho loại này (đang chờ chọn / bắt kịp lịch sử): giữ XP theo loại, cộng vào cặp được chọn sau
-          if (!dup && !assigned && !(fresh && !asking)) { this.heldXp[type] = (this.heldXp[type] ?? 0) + XP.perSubagentInvocation; this.dirty = true; }
-          else this.addXp(key, XP.perSubagentInvocation, o);
-        }
+        if (counted && !ev.resume && !this.seenAgents.has(k)) { this.seenAgents.add(k); this.addXp(key, XP.perSubagentInvocation, o); }
         if (emit) {
           a.alive = true;
           this.ensureCreature(ev.session, null, this.mainKey(), out);
-          const ev0 = out.length;
           this.ensureCreature(ev.session, ev.agent, key, out, !!existing || !!ev.resume);
-          if (this.replay && !assigned) { // chiếu lại: viên nang (XP đang giữ), không hạn tự chọn; hỏi một lần sau khi chiếu xong
-            const s0 = out.slice(ev0).find((e) => e.t === 'summon' && e.id === id);
-            if (s0 && s0.t === 'summon') { s0.pending = true; s0.agent = type; }
-          }
-          if (asking) {
-            const since = this.clock();
-            this.pend.set(id, { id, agent: type, since, recK: k });
-            const s0 = out.slice(ev0).find((e) => e.t === 'summon' && e.id === id);
-            if (s0 && s0.t === 'summon') { s0.pending = true; s0.agent = type; s0.pendingMs = PICK.autoMs; }
-          }
         }
         break;
       }
@@ -584,7 +514,6 @@ export class Game {
         const id = creatureId(ev.session, ev.agent);
         if (a) a.alive = false;
         const had = this.creatures.has(id);
-        this.endPending(id, out);
         if (ev.completed && had) out.push({ t: 'cast', id, key: a?.key ?? this.peekKey('other'), tier: 3, cat: 'other', n: 0 });
         // đòn thường chưa tung: xả vào đòn kết (hoàn tất), hoặc tung một lần (bị ngắt); đang gục thì vào kho theo luật giảm nửa
         { const d = this.takeDrip(id), cc = this.combat.get(id);
@@ -621,7 +550,7 @@ export class Game {
         if (!this.activeSessions.size && !c.resting) { c.resting = true; if (emit) out.push({ t: 'rest', id: MAIN_ID }); }
         if (ev.k === 'sessionGone') { for (const [lk, l] of [...this.live]) if (l.session === ev.session) this.live.delete(lk);
           // mọi subagent của phiên đã biến mất thì rời sân; main thì ở lại
-          for (const [id, x] of [...this.creatures]) if (!x.main && x.session === ev.session) { this.endPending(id, out); { const d = this.takeDrip(id), cc = this.combat.get(id); if (d && cc && !cc.fainted) this.dealToBoss(d.rem, id, d.key, ev.session, 'drip', 0, 0, false, true, out, d.rem); } this.creatures.delete(id); this.combat.remove(id); out.push({ t: 'leave', id }); }
+          for (const [id, x] of [...this.creatures]) if (!x.main && x.session === ev.session) { { const d = this.takeDrip(id), cc = this.combat.get(id); if (d && cc && !cc.fainted) this.dealToBoss(d.rem, id, d.key, ev.session, 'drip', 0, 0, false, true, out, d.rem); } this.creatures.delete(id); this.combat.remove(id); out.push({ t: 'leave', id }); }
           out.push(...this.combat.afterLeave());
         }
         break;

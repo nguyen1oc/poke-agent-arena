@@ -24,7 +24,7 @@ export interface BossState { n: number; hp: number; hpMax: number; elite: boolea
 export interface XpInfo { key: string; xp: number; level: number; stage: number; max: boolean; levelStartXp: number; nextXp: number | null }
 /** Thông báo từ server: chỉ mã và giá trị, giao diện tự dựng câu theo ngôn ngữ. */
 export interface NoticePart { code: string; v?: Record<string, string | number> }
-export interface CreatureInfo { id: string; session: string; key: string; main: boolean; resting: boolean; frac: number; fainted: boolean; pending?: boolean; agent?: string; pendingMs?: number; downMs?: number }
+export interface CreatureInfo { id: string; session: string; key: string; main: boolean; resting: boolean; frac: number; fainted: boolean; downMs?: number }
 /** drip = đòn thường nhỏ rải đều của 60% sát thương một message. */
 export type HitKind = 'hit' | 'charge' | 'laststand' | 'release' | 'drip';
 export interface AttackHit { id: string; lossFrac: number; frac: number; fainted: boolean; xpLoss?: number; downMs?: number }
@@ -34,8 +34,7 @@ export interface SourceInfo { id: string; label: string; sessionPrefix: string; 
 export type GameEvent =
   | { t: 'assign'; agent: string; line: string; key: string; info: XpInfo; auto: boolean }
   | { t: 'snapshot'; started: boolean; assign: Record<string, string>; boss: BossState; xp: XpInfo[]; creatures: CreatureInfo[]; sessions: string[]; demo?: boolean; notice?: NoticePart[]; /** Nguồn công việc ngoài Claude Code: chỉ id, nhãn, tiền tố phiên, online. */ sources?: SourceInfo[]; replay?: { from: number; to: number; frac: number; speed: number } }
-  | { t: 'summon'; id: string; session: string; key: string; main: boolean; resumed: boolean; frac?: number; pending?: boolean; agent?: string; pendingMs?: number }
-  | { t: 'resolve'; agent: string; line: string; key: string; ids: string[]; auto: boolean; info: XpInfo }
+  | { t: 'summon'; id: string; session: string; key: string; main: boolean; resumed: boolean; frac?: number }
   | { t: 'leave'; id: string }
   | { t: 'rest'; id: string }
   | { t: 'cast'; id: string; key: string; tier: 1 | 2 | 3; cat: ToolCat; n: number }
@@ -55,6 +54,5 @@ export type GameEvent =
   /** Chiếu lại phần việc lúc vắng mặt: start (kèm khoảng thời gian), progress, end (kèm tổng kết). */
   | { t: 'replay'; phase: 'start'; from: number; to: number; seconds: number; speed: number }
   | { t: 'replay'; phase: 'progress'; frac: number; speed: number }
-  | { t: 'replay'; phase: 'end'; summary: ReplaySummary }
-  /** Sau khi chiếu xong: các loại agent chưa có Pokémon (XP đang giữ) cần hỏi một lần. */
-  | { t: 'replayAsk'; agents: string[] };
+  | { t: 'replay'; phase: 'end'; summary: ReplaySummary };
+

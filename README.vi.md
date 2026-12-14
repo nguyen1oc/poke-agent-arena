@@ -43,16 +43,11 @@ Game chạy trong cửa sổ Electron. Nếu Electron không chạy được, sc
 
 Game có hai ngôn ngữ: tiếng Việt và tiếng Anh. Mặc định là tiếng Việt nếu hệ thống của bạn dùng tiếng Việt, ngược lại là tiếng Anh; nút **VI | EN** trên thanh công cụ (và trong hộp chọn Pokémon) đổi ngay không cần tải lại, và được ghi nhớ. Tên Pokémon và kỹ năng luôn giữ tiếng Anh. Thông báo của launcher và server trong terminal cũng theo ngôn ngữ hệ thống (đặt `ARENA_LANG=vi` hoặc `ARENA_LANG=en` để ép). Ảnh chụp và GIF trong tài liệu dùng giao diện tiếng Anh.
 
-1. Lần đầu chỉ chọn **một** Pokémon cho agent chính (12 starter gen 1–4 hoặc Gastly), rồi bấm **Bắt đầu**. Từ lúc này prompt mới được tính; lịch sử cũ không cộng XP. Các agent khác chưa được gán trước.
-2. Khi một subagent **thật sự xuất hiện**, game xử lý theo loại agent của nó:
-   - Loại đã có Pokémon: dùng luôn, không hỏi.
-   - Loại chưa có và trên sân có tối đa 5 subagent (tính cả con mới): hiện hộp chọn nhỏ ở góc dưới bên phải, không chặn trận đấu. Có 13 dòng Pokémon kèm level của cặp (agent, Pokémon). Lựa chọn được nhớ. Nhiều loại cùng chờ thì xếp hàng, mỗi loại một câu hỏi.
-   - Trong lúc chờ, subagent đứng trên sân dưới dạng viên Poké Ball pixel: đòn đánh vẫn tính, XP được giữ lại và cộng đúng một lần vào cặp được chọn.
-   - Sau 30 giây không chọn, hoặc subagent xong việc trước, game tự chọn: ngẫu nhiên có trọng số theo level trong các dòng loại agent đó đã nuôi (level cao dễ trúng hơn); chưa nuôi dòng nào thì chọn ngẫu nhiên, ưu tiên dòng chưa ai dùng. Kết quả được giữ làm lựa chọn của loại đó.
-   - **Không trùng Pokémon giữa subagent cùng loại:** khi nhiều subagent cùng loại có mặt trên sân cùng lúc (một hay nhiều phiên), mỗi con là một Pokémon khác nhau. Con đầu dùng lựa chọn đã nhớ của loại; mỗi con sau tự nhận một dòng khác mà không ai trên sân đang dùng (kể cả agent chính), theo luật trọng số level trước, không thì ngẫu nhiên, không hỏi và không đổi lựa chọn đã nhớ. Chỉ khi cả 13 dòng đều đang dùng mới được trùng. Nếu nhiều con cùng loại đến lúc hộp chọn đang mở vẫn chỉ có một câu hỏi: con đầu nhận lựa chọn của bạn, các con còn lại nhận dòng khác, và +5 XP của mỗi con vào đúng cặp của nó. Subagent giữ nguyên Pokémon cho tới khi rời sân, kể cả sau khi khởi động lại hay trong lúc chiếu lại. Lựa chọn rõ ràng của bạn luôn thắng, kể cả khi agent chính hoặc loại khác đã có Pokémon đó.
-   - Từ subagent thứ 6 trở đi trên sân: không hỏi. Chọn ngẫu nhiên theo cùng quy tắc, chỉ cho riêng con đó, không tạo hay đổi lựa chọn của loại agent.
-   - Muốn đổi sau này: nút **Pokémon** ở góc trên (gồm cả các agent đã quét thấy trên máy). Hai ngưỡng 5 subagent và 30 giây nằm trong `PICK` của `src/shared/config.ts`.
-   - Khi chiếu lại phần việc lúc vắng mặt (xem mục dưới), subagent chưa có Pokémon hiện dưới dạng viên Poké Ball, XP được giữ, và game hỏi **một lần cho mỗi loại** sau khi chiếu xong (không tự chọn sau 30 giây).
+2. **Mọi agent tự được gán một Pokémon ngẫu nhiên ngay từ đầu.** Không có hộp chọn, không phải chờ và không giới hạn số subagent:
+   - Lần đầu game thấy một loại agent (đang chạy hoặc lúc bắt kịp việc cũ), nó gán cho loại đó một dòng Pokémon ngẫu nhiên, ưu tiên dòng chưa ai dùng. Kết quả được nhớ nên loại đó giữ nguyên Pokémon về sau.
+   - XP được cộng ngay vào cặp (agent, Pokémon), cả khi chiếu lại phần việc lúc vắng mặt. XP đang giữ chờ chọn từ bản lưu cũ được chuyển vào Pokémon vừa gán, không mất.
+   - **Không trùng Pokémon giữa subagent cùng loại:** khi nhiều subagent cùng loại có mặt trên sân cùng lúc (một hay nhiều phiên), mỗi con là một Pokémon khác nhau. Con đầu dùng Pokémon đã nhớ của loại; mỗi con sau tự nhận một dòng khác mà không ai trên sân đang dùng (kể cả agent chính), không đổi lựa chọn đã nhớ. Chỉ khi cả 13 dòng đều đang dùng mới được trùng. Subagent giữ nguyên Pokémon cho tới khi rời sân, kể cả sau khi khởi động lại hay trong lúc chiếu lại.
+   - **Muốn tự chọn:** nút **Pokémon** ở góc trên (gồm cả các agent đã quét thấy trên máy). Lựa chọn của bạn được lưu và không bao giờ bị ngẫu nhiên lại, kể cả khi agent chính hoặc loại khác đã có Pokémon đó.
 
 ### Khi game đang đóng
 

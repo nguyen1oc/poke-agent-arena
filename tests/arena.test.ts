@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Arena } from '../server/arena';
+import { DEFAULT_ASSIGN } from '../src/shared/config';
 import { Game } from '../src/shared/game';
 import { asstLine, iso, tmpDir, toolUse, userLine, writeMain, writeSub } from './helpers';
 import type { Activity, GameEvent } from '../src/shared/types';
@@ -11,7 +12,7 @@ const BASE = Date.now() - 3_600_000;
 const mk = (dir: string, state: string, now = Date.now) => {
   const a = new Arena({ autoStart: true, dir, stateFile: state, now });
   const init = a.init.bind(a);
-  a.init = () => { init(); for (const t of ['coder', 'researcher', 'code-reviewer', 'data-auditor', 'ml-evaluator', 'quick-writer']) a.game.ensureAgent(t); };
+  a.init = () => { init(); for (const t of ['coder', 'researcher', 'code-reviewer', 'data-auditor', 'ml-evaluator', 'quick-writer']) a.game.setAssign(t, DEFAULT_ASSIGN[t]); };
   return a;
 };
 
@@ -194,7 +195,7 @@ describe('Game thuần: boss', () => {
     expect(g.boss!.n).toBe(1 + 3); expect(big.filter((e) => e.t === 'bossDead')).toHaveLength(3); expect(g.boss!.promptsOnBoss).toBe(0); expect(hp0).toBeGreaterThan(0);
   });
   it('XP: main +1/prompt, subagent +0.2 mỗi loại, +5 khi gọi, levelup/evolve có sự kiện', () => {
-    const g = new Game(null, 0); g.ensureAgent('coder');
+    const g = new Game(null, 0); g.setAssign('coder', DEFAULT_ASSIGN.coder);
     const out = g.ingest(ev({ k: 'prompt', session: 's', ts: 5 }), true);
     expect((g.xp['main+charmander'] ?? 0)).toBe(1); expect((g.xp['coder+chimchar'] ?? 0)).toBeCloseTo(0.2);
     g.ingest(ev({ k: 'agentStart', session: 's', agent: 'agent-x', agentType: 'coder', ts: 6 }), true);

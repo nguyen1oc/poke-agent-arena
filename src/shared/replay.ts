@@ -9,7 +9,7 @@ export interface ReplayItem { ts: number; weight: number; apply(emit: boolean): 
 /** Các item theo THỨ TỰ THỜI GIAN toàn cục (đã trộn giữa các phiên). null = hết. */
 export interface ReplaySource { next(): ReplayItem | null }
 
-const STRUCTURAL = new Set(['summon', 'leave', 'rest', 'resolve', 'assign', 'bossDead', 'bossSpawn', 'levelup', 'snapshot', 'replay', 'replayAsk', 'wipe', 'revive']);
+const STRUCTURAL = new Set(['summon', 'leave', 'rest', 'assign', 'bossDead', 'bossSpawn', 'levelup', 'snapshot', 'replay', 'wipe', 'revive']);
 type Dmg = Extract<GameEvent, { t: 'damage' }>;
 
 /** Nén một đợt sự kiện theo mức: 0 = giữ nguyên; 1 = gộp đòn liền nhau/đòn trùng; 2 = montage (mỗi con một kỹ năng gộp + một combo).

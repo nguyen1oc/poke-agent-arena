@@ -306,7 +306,7 @@ export class Arena {
       source: { next: () => { const m = merged.next(); return m ? this.replayItem(m.src, m.line) : null; } },
       send: (e) => this.emit(e), onApplied: () => this.save(),
       finalize: () => this.finalizeReplay(),
-      onDone: () => { this.rp = null; this.save(true); const ask = this.game.unassignedTypes(); if (ask.length) this.emit([{ t: 'replayAsk', agents: ask }]); },
+      onDone: () => { this.rp = null; this.save(true); },
     });
     this.rp = { engine, merged, srcs, alive, prelude, from: info.from, to: info.to };
   }
@@ -407,7 +407,7 @@ export class Arena {
       } }; } },
       send: (e) => this.emit(e), onApplied: () => this.save(),
       finalize: () => this.finalizeReplay(),
-      onDone: () => { this.rp = null; this.save(true); const ask = this.game.unassignedTypes(); if (ask.length) this.emit([{ t: 'replayAsk', agents: ask }]); },
+      onDone: () => { this.rp = null; this.save(true); },
     });
     this.rp = { engine, merged: new MergedLines<RSrc>([]), srcs: [], alive: new Set(), prelude: [], from, to };
   }
@@ -481,8 +481,6 @@ export class Arena {
     for (const b of BUILTIN_AGENTS) push(b, 'builtin', null, false);
     return { started: g.started, agents: list };
   }
-  /** Chọn Pokémon cho loại agent đang chờ (viên nang). Không có con nào chờ thì bỏ qua. */
-  choose(agent: string, line: string) { if (!this.game.hasPending(agent)) return false; return this.assign(agent, line); }
   assign(agent: string, line: string) { const ev = this.game.setAssign(agent, line); this.emit(ev); this.save(true); return ev.length > 0; }
   begin() { this.game.begin(this.now()); this.save(true); this.emit([this.game.snapshot()]); }
 }

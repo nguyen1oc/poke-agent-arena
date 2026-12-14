@@ -267,12 +267,6 @@ export const BOSS = {
   dVersion: 2,                    // phiên bản công thức D (căn bậc hai theo message); recentD cũ không dùng lẫn
 };
 
-// ---------------- Chọn Pokémon khi subagent xuất hiện ----------------
-export const PICK = {
-  maxField: 5,                    // tối đa subagent trên sân (tính cả con mới) để còn hỏi; con thứ 6 trở đi chọn ngẫu nhiên, không hỏi
-  autoMs: 30000,                  // quá ngần này chưa chọn thì tự chọn
-};
-
 // ---------------- Server / theo dõi transcript ----------------
 export const SERVER = {
   host: '127.0.0.1',              // chỉ bind localhost (không đổi trừ khi bạn hiểu rủi ro)
